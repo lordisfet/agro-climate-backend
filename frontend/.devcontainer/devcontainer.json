@@ -1,0 +1,27 @@
+{
+  "name": "Angular Enterprise Dev",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
+  "forwardPorts": [4200],
+  "portsAttributes": {
+    "4200": {
+        "label": "Angular App",
+        "onAutoForward": "notify"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Angular.ng-template",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "johnpapa.Angular2"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "html.format.indentInnerHtml": true
+      }
+    }
+  },
+  "postCreateCommand": "npm install -g @angular/cli"
+}
