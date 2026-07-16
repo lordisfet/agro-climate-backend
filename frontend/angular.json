@@ -3,11 +3,11 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": "a1e2db32-a896-4e0a-93f9-a1f2ee0c2708"
+    "analytics": "f62823d5-838d-486f-b26d-343690e11d8f"
   },
   "newProjectRoot": "projects",
   "projects": {
-    "dashboard-ui": {
+    "frontend-app": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -30,7 +30,7 @@
                 "input": "public"
               }
             ],
-            "styles": ["node_modules/primeicons/primeicons.css", "src/styles.scss"]
+            "styles": ["src/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -60,10 +60,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "dashboard-ui:build:production"
+              "buildTarget": "frontend-app:build:production"
             },
             "development": {
-              "buildTarget": "dashboard-ui:build:development"
+              "buildTarget": "frontend-app:build:development"
             }
           },
           "defaultConfiguration": "development"

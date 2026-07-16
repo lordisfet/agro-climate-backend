@@ -1,27 +1,23 @@
 {
-  "name": "Angular Enterprise Dev",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
-  "forwardPorts": [4200],
-  "portsAttributes": {
-    "4200": {
-        "label": "Angular App",
-        "onAutoForward": "notify"
-    }
-  },
+  "name": "Agro Climate (Frontend)",
+  "dockerComposeFile": "../../docker-compose.yml",
+  "service": "frontend",
+  "workspaceFolder": "/app",
+  
   "customizations": {
     "vscode": {
       "extensions": [
         "Angular.ng-template",
         "dbaeumer.vscode-eslint",
-        "esbenp.prettier-vscode",
-        "johnpapa.Angular2"
+        "esbenp.prettier-vscode"
       ],
       "settings": {
         "editor.formatOnSave": true,
-        "editor.defaultFormatter": "esbenp.prettier-vscode",
-        "html.format.indentInnerHtml": true
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
       }
     }
   },
-  "postCreateCommand": "npm install -g @angular/cli"
+  "remoteUser": "root",
+  
+  "postCreateCommand": "npm install && npm install primeng primeicons"
 }

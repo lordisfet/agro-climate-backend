@@ -3,18 +3,6 @@ import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
 
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { providePrimeNG } from 'primeng/config';
-import Aura from '@primeng/themes/aura'; // Новая современная тема по умолчанию
-
 export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRouter(routes),
-    provideAnimationsAsync(),
-    providePrimeNG({
-      theme: {
-        preset: Aura,
-      },
-    }),
-  ],
+  providers: [provideBrowserGlobalErrorListeners(), provideRouter(routes)],
 };
