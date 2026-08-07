@@ -1,10 +1,9 @@
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { HousingCard } from './common-ui/housing-card/housing-card';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, HousingCard],
+  imports: [RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

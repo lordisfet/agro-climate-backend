@@ -77,17 +77,48 @@ public class DataInitializer implements CommandLineRunner {
             logger.info("Analyst user created: username='analyst'");
         }
 
-        List<Node> nodes = nodeRepository.findAll();
+        if (nodeRepository.findAll().isEmpty()) {
+            Node node = new Node();
+            node.setDevEUI("0123456789ABCDEF");
+            node.setLastUpdate(Instant.now());
+            node.setLocation(Location.HOUSING_9_MIDDLE);
+            node.setStatus(Status.TURN_ON);
+            nodeRepository.save(node);
 
-        if (nodes.isEmpty()) {
-            logger.warn("В базі даних немає датчиків! Спочатку створіть їх, генерацію пропущено.");
-            return;
+            node = new Node();
+            node.setDevEUI("FEDCBA9876543210");
+            node.setLastUpdate(Instant.now());
+            node.setLocation(Location.HOUSING_9_MIDDLE);
+            node.setStatus(Status.TURN_ON);
+            nodeRepository.save(node);
+        }
+
+        if (controlRuleRepository.findAll().isEmpty()) {
+            ControlRule temperatureRule = new ControlRule();
+            temperatureRule.setNode(nodeRepository.findByDevEUI("0123456789ABCDEF").orElseThrow());
+            temperatureRule.setParameter(Parameter.TEMPERATURE);
+            temperatureRule.setLevel(Level.CRITICAL);
+            temperatureRule.setMinValue(18.);
+            temperatureRule.setMaxValue(22.);
+            temperatureRule.setActive(true);
+
+            ControlRule humidityRule = new ControlRule();
+            humidityRule.setNode(nodeRepository.findByDevEUI("FEDCBA9876543210").orElseThrow());
+            humidityRule.setParameter(Parameter.HUMIDITY);
+            humidityRule.setLevel(Level.CRITICAL);
+            humidityRule.setMinValue(50.);
+            humidityRule.setMaxValue(65.);
+            humidityRule.setActive(true);
+
+            controlRuleRepository.save(temperatureRule);
+            controlRuleRepository.save(humidityRule);
         }
 
         Instant now = Instant.now();
         // 1.5 года = примерно 547 дней
-        Instant startTime = now.minus(547, ChronoUnit.DAYS);
+        Instant startTime = now.minus(90, ChronoUnit.DAYS);
         Random rand = new Random();
+        List<Node> nodes = nodeRepository.findAll();
 
         for (Node node : nodes) {
             // Проверка: чтобы при каждом перезапуске не дублировать по 78к записей,
@@ -140,27 +171,6 @@ public class DataInitializer implements CommandLineRunner {
             }
 
             logger.info("Успішно згенеровано дані для датчика: {}", node.getDevEUI());
-        }
-
-        if (controlRuleRepository.findAll().isEmpty()) {
-            ControlRule temperatureRule = new ControlRule();
-            temperatureRule.setNode(nodeRepository.findByDevEUI("24E124785F467119").orElseThrow());
-            temperatureRule.setParameter(Parameter.TEMPERATURE);
-            temperatureRule.setLevel(Level.CRITICAL);
-            temperatureRule.setMinValue(18.);
-            temperatureRule.setMaxValue(22.);
-            temperatureRule.setActive(true);
-
-            ControlRule humidityRule = new ControlRule();
-            humidityRule.setNode(nodeRepository.findByDevEUI("24E124785F467119").orElseThrow());
-            humidityRule.setParameter(Parameter.HUMIDITY);
-            humidityRule.setLevel(Level.CRITICAL);
-            humidityRule.setMinValue(50.);
-            humidityRule.setMaxValue(65.);
-            humidityRule.setActive(true);
-
-            controlRuleRepository.save(temperatureRule);
-            controlRuleRepository.save(humidityRule);
         }
     }
 }

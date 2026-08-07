@@ -19,7 +19,11 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable()) 
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/**").permitAll() 
+                .requestMatchers(
+                    "/api/v1/**",
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/v3/api-docs/**").permitAll() 
                 .requestMatchers("/analytics.html").hasAnyRole(Role.ANALIST.toString(), Role.ADMIN.toString()) 
                 .anyRequest().authenticated() 
             )
