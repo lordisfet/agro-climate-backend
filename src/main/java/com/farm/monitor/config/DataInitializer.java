@@ -14,6 +14,7 @@ import com.farm.monitor.repositories.MeasurementRepository;
 import com.farm.monitor.repositories.NodeRepository;
 import com.farm.monitor.repositories.UserRepository;
 
+import jakarta.persistence.criteria.CriteriaBuilder.In;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -78,6 +79,22 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         List<Node> nodes = nodeRepository.findAll();
+
+        if (nodeRepository.findAll().isEmpty()) {
+            Node node = new Node();
+            node.setDevEUI("0123456789ABCDEF");
+            node.setLocation(Location.HOUSING_9_MIDDLE);
+            node.setStatus(Status.TURN_ON);
+            node.setLastUpdate(Instant.now());
+            nodeRepository.save(node);
+
+            node = new Node();
+            node.setDevEUI("FEDCBA9876543210");
+            node.setLocation(Location.HOUSING_10_MIDDLE);
+            node.setLastUpdate(Instant.now());
+            node.setStatus(Status.TURN_ON);
+            nodeRepository.save(node);
+        }
 
         if (nodes.isEmpty()) {
             logger.warn("В базі даних немає датчиків! Спочатку створіть їх, генерацію пропущено.");
@@ -144,7 +161,7 @@ public class DataInitializer implements CommandLineRunner {
 
         if (controlRuleRepository.findAll().isEmpty()) {
             ControlRule temperatureRule = new ControlRule();
-            temperatureRule.setNode(nodeRepository.findByDevEUI("24E124785F467119").orElseThrow());
+            temperatureRule.setNode(nodeRepository.findByDevEUI("0123456789ABCDEF").orElseThrow());
             temperatureRule.setParameter(Parameter.TEMPERATURE);
             temperatureRule.setLevel(Level.CRITICAL);
             temperatureRule.setMinValue(18.);
@@ -152,7 +169,7 @@ public class DataInitializer implements CommandLineRunner {
             temperatureRule.setActive(true);
 
             ControlRule humidityRule = new ControlRule();
-            humidityRule.setNode(nodeRepository.findByDevEUI("24E124785F467119").orElseThrow());
+            humidityRule.setNode(nodeRepository.findByDevEUI("0123456789ABCDEF").orElseThrow());
             humidityRule.setParameter(Parameter.HUMIDITY);
             humidityRule.setLevel(Level.CRITICAL);
             humidityRule.setMinValue(50.);
