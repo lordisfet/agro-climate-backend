@@ -1,0 +1,14 @@
+<aside class="custom-sidebar">
+  <nav class="factories-nav">
+    @for (factory of factories(); track factory.id) {
+      <button
+        type="button"
+        class="factory-btn"
+        [class.active]="selectedFactoryId() === factory.id"
+        (click)="onSelect(factory.id)"
+      >
+        {{ factory.name }}
+      </button>
+    }
+  </nav>
+</aside>

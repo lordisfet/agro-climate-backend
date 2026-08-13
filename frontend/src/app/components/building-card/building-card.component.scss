@@ -1,0 +1,128 @@
+.building-card {
+  border-radius: 8px;
+  border: 1.5px solid #94a3b8;
+  background-color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.09);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.4);
+  }
+}
+
+.card-image-wrap {
+  width: 100%;
+  height: 160px;
+  overflow: hidden;
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.building-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+
+  .building-card:hover & {
+    transform: scale(1.02);
+  }
+}
+
+.card-title-wrap {
+  padding: 0.55rem 0.75rem 0.25rem 0.75rem;
+  text-align: center;
+}
+
+.building-name {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+/* INDICATORS FOOTER */
+.card-footer-indicators {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.15rem;
+  padding: 0.45rem 0.75rem 0.65rem 0.75rem;
+  font-size: 0.94rem;
+  font-weight: 500;
+}
+
+.indicator-item {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.indicator-svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+/* STATUS COLOR SCHEMES STRICTLY MATCHING WIREFRAME */
+
+/* 1. Critical / Danger State (Red/Pink Card) */
+.status-critical {
+  background-color: #ffe4e6 !important;
+  border-color: #f43f5e !important;
+
+  .building-name {
+    color: #be123c !important;
+  }
+  .card-footer-indicators {
+    color: #e11d48 !important;
+  }
+  .indicator-svg {
+    stroke: #e11d48;
+  }
+}
+
+/* 2. Warning / Sub-optimal State (Yellow/Amber Card) */
+.status-warning {
+  background-color: #fef3c7 !important;
+  border-color: #d97706 !important;
+
+  .building-name {
+    color: #92400e !important;
+  }
+  .card-footer-indicators {
+    color: #b45309 !important;
+  }
+  .indicator-svg {
+    stroke: #d97706;
+  }
+}
+
+/* 3. Normal State (Neutral Gray Card) */
+.status-normal {
+  background-color: #e2e8f0 !important;
+  border-color: #64748b !important;
+
+  .building-name {
+    color: #334155 !important;
+  }
+  .card-footer-indicators {
+    color: #475569 !important;
+  }
+  .indicator-svg {
+    stroke: #64748b;
+  }
+}

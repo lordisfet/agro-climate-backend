@@ -1,0 +1,50 @@
+<div class="app-layout">
+  <!-- Top Header Component -->
+  <app-header title="Header" />
+
+  <!-- Main Body (Sidebar + Content Grid) -->
+  <div class="main-body">
+    <!-- Left Sidebar Component -->
+    <app-sidebar
+      [factories]="factories"
+      [selectedFactoryId]="selectedFactoryId()"
+      (factorySelect)="onFactorySelect($event)"
+    />
+
+    <!-- Main Content Area with Building Cards Grid -->
+    <main class="content-grid-area">
+      @if (climateService.isLoading() && nodes().length === 0) {
+        <div class="state-message">
+          <div class="spinner"></div>
+          <p>Завантаження даних з бази...</p>
+        </div>
+      } @else if (nodes().length === 0) {
+        <div class="state-message">
+          <svg class="state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <p>У базі даних немає зареєстрованих датчиків для обраної фабрики.</p>
+        </div>
+      } @else {
+        <div class="buildings-grid">
+          @for (node of nodes(); track node.devEUI) {
+            <app-building-card
+              [node]="node"
+              (cardClick)="onNodeClick($event)"
+            />
+          }
+        </div>
+      }
+    </main>
+  </div>
+
+  <!-- Custom Self-Written Modal Dialog -->
+  <app-modal
+    [isOpen]="isModalOpen()"
+    [node]="selectedNode()"
+    [title]="selectedNode()?.locationName || 'Інформація про корпус'"
+    (close)="isModalOpen.set(false)"
+  />
+</div>

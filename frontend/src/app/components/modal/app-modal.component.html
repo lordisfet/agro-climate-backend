@@ -1,0 +1,98 @@
+@if (isOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="onBackdropClick($event)"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="modal-card">
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h3 class="modal-title">{{ title() }}</h3>
+        <button
+          type="button"
+          class="modal-close-btn"
+          (click)="close.emit()"
+          aria-label="Закрити"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      @if (node(); as n) {
+        <div class="modal-body">
+          <div class="modal-img-wrap">
+            <img src="assets/images/poultry_building.jpg" [alt]="n.locationName" />
+          </div>
+
+          <div class="meta-list">
+            <div class="meta-row">
+              <span class="meta-label">Локація / Корпус:</span>
+              <span class="meta-value font-bold">{{ n.locationName }}</span>
+            </div>
+
+            <div class="meta-row">
+              <span class="meta-label">Ідентифікатор DevEUI:</span>
+              <code class="meta-code">{{ n.devEUI }}</code>
+            </div>
+
+            <div class="meta-row">
+              <span class="meta-label">Статус шлюзу:</span>
+              <span
+                class="meta-status"
+                [class.status-online]="n.status === 'TURN_ON'"
+                [class.status-offline]="n.status !== 'TURN_ON'"
+              >
+                {{ n.status === 'TURN_ON' ? 'Увімкнено (Онлайн)' : 'Вимкнено' }}
+              </span>
+            </div>
+
+            <div class="meta-row">
+              <span class="meta-label">Останній замір з бази:</span>
+              <span class="meta-value">{{ n.formattedTime || n.lastUpdate }}</span>
+            </div>
+
+            <div class="meta-row">
+              <span class="meta-label">Поточна температура:</span>
+              <span class="meta-value text-temp">
+                {{ n.temperature != null ? n.temperature + ' °C' : 'Дані відсутні' }}
+              </span>
+            </div>
+
+            <div class="meta-row">
+              <span class="meta-label">Поточна вологість:</span>
+              <span class="meta-value text-hum">
+                {{ n.humidity != null ? n.humidity + ' %' : 'Дані відсутні' }}
+              </span>
+            </div>
+
+            @if (n.co2 != null) {
+              <div class="meta-row">
+                <span class="meta-label">Концентрація CO₂:</span>
+                <span class="meta-value">{{ n.co2 }} ppm</span>
+              </div>
+            }
+
+            @if (n.battery != null) {
+              <div class="meta-row">
+                <span class="meta-label">Заряд елемента АКБ:</span>
+                <span class="meta-value">{{ n.battery }} %</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Modal Footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" (click)="close.emit()">
+          Закрити
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,51 @@
+<div
+  class="building-card"
+  [ngClass]="'status-' + (node().statusCategory || 'normal')"
+  (click)="onClick()"
+  role="button"
+  tabindex="0"
+  [attr.aria-label]="node().locationName"
+>
+  <!-- Card Image (3D Building) -->
+  <div class="card-image-wrap">
+    <img
+      src="assets/images/poultry_building.jpg"
+      [alt]="node().locationName"
+      class="building-img"
+      loading="lazy"
+    />
+  </div>
+
+  <!-- Building Title -->
+  <div class="card-title-wrap">
+    <h3 class="building-name">{{ node().locationName }}</h3>
+  </div>
+
+  <!-- Footer Indicators -->
+  <div class="card-footer-indicators">
+    <!-- Clock Indicator -->
+    <div class="indicator-item time-item">
+      <svg class="indicator-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </svg>
+      <span>{{ node().formattedTime || '--:--' }}</span>
+    </div>
+
+    <!-- Temperature Indicator -->
+    <div class="indicator-item temp-item">
+      <svg class="indicator-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+      </svg>
+      <span>{{ node().temperature != null ? node().temperature + '°C' : '--' }}</span>
+    </div>
+
+    <!-- Humidity Indicator -->
+    <div class="indicator-item hum-item">
+      <svg class="indicator-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+      </svg>
+      <span>{{ node().humidity != null ? node().humidity + '%' : '--' }}</span>
+    </div>
+  </div>
+</div>
