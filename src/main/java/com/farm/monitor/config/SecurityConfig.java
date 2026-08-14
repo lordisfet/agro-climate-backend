@@ -19,8 +19,9 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable()) 
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/api/v1/users/**").hasRole(Role.ADMIN.toString())
                 .requestMatchers("/api/v1/**").permitAll() 
-                .requestMatchers("/analytics.html").hasAnyRole(Role.ANALIST.toString(), Role.ADMIN.toString()) 
+                .requestMatchers("/analytics.html").authenticated() 
                 .anyRequest().authenticated() 
             )
             .formLogin(form -> form
