@@ -16,20 +16,13 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-            .csrf(csrf -> csrf.disable()) 
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/users/**").hasRole(Role.ADMIN.toString())
-                .requestMatchers("/api/v1/**").permitAll() 
-                .requestMatchers("/analytics.html").authenticated() 
-                .anyRequest().authenticated() 
-            )
-            .formLogin(form -> form
-                .defaultSuccessUrl("/index.html", true) 
-                .permitAll()
-            )
-            .logout(logout -> logout.permitAll());
-
+        http.formLogin(form -> form.disable());
+        http.httpBasic(basic -> basic.disable());
+        http.csrf(csrf -> csrf.disable());
+        http.authorizeHttpRequests(auth -> auth
+        .requestMatchers("/auth/login").permitAll()
+        .anyRequest().authenticated());
+        
         return http.build();
     }
 
