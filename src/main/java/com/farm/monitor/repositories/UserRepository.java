@@ -11,4 +11,6 @@ import com.farm.monitor.entities.User;
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByUsername(String username);
+    Optional<User> findByPhone(String phone);
+    Optional<User> findByTelegramChatId(String telegramChatId);
 }

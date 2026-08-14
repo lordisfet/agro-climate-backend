@@ -6,8 +6,8 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 
 import com.farm.monitor.config.ValidationConfig;
-import com.farm.monitor.dto.User.NewUserDTO;
-import com.farm.monitor.dto.User.UserDTO;
+import com.farm.monitor.dto.user.NewUserDTO;
+import com.farm.monitor.dto.user.UserDTO;
 import com.farm.monitor.enums.Role;
 
 import jakarta.persistence.CheckConstraint;
@@ -71,7 +71,6 @@ public class User {
         this.username = userDTO.username();
         this.phone = userDTO.phone();
         this.telegramChatId = userDTO.telegramChatId();
-        this.passwordHash = userDTO.passwordHash();
         this.active = userDTO.active();
     }
 

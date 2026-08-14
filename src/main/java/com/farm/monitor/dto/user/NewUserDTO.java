@@ -1,4 +1,4 @@
-package com.farm.monitor.dto.User;
+package com.farm.monitor.dto.user;
 
 import org.springframework.beans.factory.annotation.Value;
 
