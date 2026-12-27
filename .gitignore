@@ -32,7 +32,12 @@ build/
 ### VS Code ###
 .vscode/
 
-src/main/resources/application.properties
-src/main/resources/keystore.p12
+### Secrets ###
+.env
+*.p12
+
+### Logs ###
+*.log
+backend_logs.txt
 
 src/main/resources/db/migration
