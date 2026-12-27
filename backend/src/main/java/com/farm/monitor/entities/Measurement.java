@@ -30,7 +30,7 @@ import lombok.Setter;
         @Index(name = "idx_measurements_node_id", columnList = "node_id, timestamp DESC")
     }, 
     check = @CheckConstraint(name = "valid_measurement", constraint = 
-        "battery_level IS NOT NULL OR temperature IS NOT NULL OR humidity IS NOT NULL OR co2_level IS NOT NULL"))
+        "temperature IS NOT NULL OR humidity IS NOT NULL"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -56,10 +56,6 @@ public class Measurement {
     @JoinColumn(name = "node_id", nullable = true, foreignKey = @ForeignKey(name = "fk_measurements_node_id"))
     private Node node;
 
-    @Column(name = "battery_level", nullable = true, check = 
-    @CheckConstraint(name = "battery_level_check", constraint = "battery_level >= 0 AND battery_level <= 100"))
-    private Double batteryLevel;
-
     @Column(name = "temperature", nullable = true, check = 
     @CheckConstraint(name = "temperature_check", constraint = "temperature >= -273.15"))
     private Double temperature;
@@ -67,10 +63,6 @@ public class Measurement {
     @Column(name = "humidity", nullable = true, check = 
     @CheckConstraint(name = "humidity_check", constraint = "humidity >= 0 AND humidity <= 100"))
     private Double humidity;
-    
-    @Column(name = "co2_level", nullable = true, check = 
-    @CheckConstraint(name = "co2_level_check", constraint = "co2_level >= 0"))
-    private Double co2Level;
 
     @Column(name = "timestamp", nullable = false)
     private Instant timestamp;
@@ -80,10 +72,8 @@ public class Measurement {
         this.zone = zone;
         this.building = zone != null ? zone.getBuilding() : null;
         this.factory = this.building != null ? this.building.getFactory() : null;
-        this.batteryLevel = dto.getBatteryLevel();
         this.temperature = dto.getTemperature();
         this.humidity = dto.getHumidity();
-        this.co2Level = dto.getCo2Level();
         this.timestamp = dto.getGatewayTime();
     }
 
@@ -93,23 +83,19 @@ public class Measurement {
         this.zone = other.zone;
         this.building = other.building;
         this.factory = other.factory;
-        this.batteryLevel = other.batteryLevel;
         this.temperature = other.temperature;
         this.humidity = other.humidity;
-        this.co2Level = other.co2Level;
         this.timestamp = other.timestamp;
     }
 
     public Double getValueForParameter(Parameter parameter) {
         switch (parameter) {
             case BATTERY_LEVEL:
-                return batteryLevel;
+                return node.getBatteryLevel();
             case TEMPERATURE:
                 return temperature;
             case HUMIDITY:
                 return humidity;
-            case CO2_LEVEL:
-                return co2Level;
             default:
                 return null;
         }

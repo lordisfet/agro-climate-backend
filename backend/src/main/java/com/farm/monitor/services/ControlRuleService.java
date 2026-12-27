@@ -24,10 +24,9 @@ public class ControlRuleService {
         List<ControlRule> violatedControlRules = new ArrayList<>();
         String devEUI = measurement.getNode().getDevEUI();
 
-        violatedControlRules.addAll(isViolatedRule(Parameter.BATTERY_LEVEL, measurement.getBatteryLevel(), devEUI));
+        violatedControlRules.addAll(isViolatedRule(Parameter.BATTERY_LEVEL, measurement.getNode().getBatteryLevel(), devEUI));
         violatedControlRules.addAll(isViolatedRule(Parameter.TEMPERATURE, measurement.getTemperature(), devEUI));
         violatedControlRules.addAll(isViolatedRule(Parameter.HUMIDITY, measurement.getHumidity(), devEUI));
-        violatedControlRules.addAll(isViolatedRule(Parameter.CO2_LEVEL, measurement.getCo2Level(), devEUI));
 
         alertService.createAlert(measurement, violatedControlRules);
     }

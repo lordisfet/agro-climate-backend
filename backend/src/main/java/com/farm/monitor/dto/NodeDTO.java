@@ -10,7 +10,8 @@ public record NodeDTO(
     Status status,
     Long zoneId,
     String zoneName,
-    Instant lastUpdate
+    Instant lastUpdate,
+    Double batteryLevel
 ) 
 {
     public NodeDTO(Node node) {
@@ -19,7 +20,8 @@ public record NodeDTO(
             node.getStatus(), 
             node.getZone() != null ? node.getZone().getId() : null,
             node.getZone() != null ? node.getZone().getName() : "Без зони", 
-            node.getLastUpdate()
+            node.getLastUpdate(),
+            node.getBatteryLevel()
         );
     }
 }

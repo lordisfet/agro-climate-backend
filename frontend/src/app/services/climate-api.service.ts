@@ -69,8 +69,6 @@ export class ClimateApiService {
           zoneId: m.zoneId,
           temperature: m.temperature != null ? Number(m.temperature.toFixed(1)) : null,
           humidity: m.humidity != null ? Number(m.humidity.toFixed(1)) : null,
-          co2: m.co2 != null ? m.co2 : (m.co2Level ?? null),
-          battery: m.battery != null ? m.battery : (m.batteryLevel ?? null),
           gatewayTime: m.gatewayTime || m.timestamp,
         }))
       ),

@@ -23,14 +23,13 @@ public class MeasurementDTO {
     private static final long temperatureMax = 100L;
     private static final long humidityMin = 0L;
     private static final long humidityMax = 100L;
-    private static final long co2Min = 0L;
-    private static final long co2Max = 5000L;
 
     @NotBlank
     @JsonProperty("devEUI")
     private String devEUI;
 
-    @JsonProperty("battery")
+    // Только на вход: последний заряд хранится у датчика и отдаётся в /api/v1/nodes
+    @JsonProperty(value = "battery", access = JsonProperty.Access.WRITE_ONLY)
     @Min(value = batteryMin)
     @Max(value = batteryMax)
     private Double batteryLevel;
@@ -45,11 +44,6 @@ public class MeasurementDTO {
     @Max(value = humidityMax)
     private Double humidity;
 
-    @JsonProperty("co2")
-    @Min(value = co2Min)
-    @Max(value = co2Max)
-    private Double co2Level;
-
     @NotNull
     @JsonProperty("gatewayTime")
     private Instant gatewayTime;
@@ -57,18 +51,16 @@ public class MeasurementDTO {
     @JsonProperty("zoneId")
     private Long zoneId;
 
-    @AssertTrue(message = "At least one of the measurement fields (battery, temperature, humidity, co2) must be provided")
+    @AssertTrue(message = "At least one of the measurement fields (battery, temperature, humidity) must be provided")
     private boolean isPayloadValid() {
-        return batteryLevel != null || temperature != null || humidity != null || co2Level != null; 
+        return batteryLevel != null || temperature != null || humidity != null; 
     }   
     
     public MeasurementDTO(Measurement measurement) {
         this.devEUI = measurement.getNode() != null ? measurement.getNode().getDevEUI() : null;
         this.zoneId = measurement.getZone() != null ? measurement.getZone().getId() : null;
-        this.batteryLevel = measurement.getBatteryLevel();
         this.temperature = measurement.getTemperature();
         this.humidity = measurement.getHumidity();
-        this.co2Level = measurement.getCo2Level();
         this.gatewayTime = measurement.getTimestamp();
     }
 

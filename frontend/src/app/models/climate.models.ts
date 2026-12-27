@@ -34,8 +34,6 @@ export interface MeasurementDto {
   zoneId?: number;
   temperature?: number | null;
   humidity?: number | null;
-  co2?: number | null;
-  battery?: number | null;
   gatewayTime: string;
 }
 export interface NodeDto { devEUI: string; status: string; zoneId: number; zoneName: string; lastUpdate: string; }

@@ -199,6 +199,46 @@ class MeasurementFlowTests {
     }
 
     @Test
+    void batteryIsStoredOnlyAsLastValueOfNode() throws Exception {
+        send("\"temperature\":20,\"battery\":90");
+        send("\"temperature\":21,\"battery\":89");
+        send("\"temperature\":22");
+
+        mvc.perform(get("/api/v1/nodes").with(user("analyst")))
+                .andExpect(jsonPath("$[0].batteryLevel").value(89.0));
+        mvc.perform(get("/api/v1/measurements").with(user("analyst")))
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].battery").doesNotExist());
+    }
+
+    @Test
+    void batteryOnlyPacketUpdatesNodeWithoutMeasurement() throws Exception {
+        send("\"battery\":77");
+
+        Node updated = nodes.findByDevEUI(DEV_EUI).orElseThrow();
+        assertThat(updated.getBatteryLevel()).isEqualTo(77.0);
+        assertThat(updated.getLastUpdate()).isNotNull();
+        assertThat(measurements.count()).isZero();
+    }
+
+    @Test
+    void lowBatteryRaisesAlert() throws Exception {
+        rule(Parameter.BATTERY_LEVEL, 20., null);
+
+        send("\"temperature\":20,\"battery\":10");
+
+        assertThat(alerts.count()).isEqualTo(1);
+        verify(telegram).sendAlert(contains("10.0"));
+    }
+
+    @Test
+    void co2FromGatewayIsIgnored() throws Exception {
+        send("\"temperature\":20,\"co2\":400");
+
+        assertThat(measurements.count()).isEqualTo(1);
+    }
+
+    @Test
     void hourlyChartKeepsZonesSeparate() throws Exception {
         assertAggregatedPerZone(5, ChronoUnit.HOURS);
     }

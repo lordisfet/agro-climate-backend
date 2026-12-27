@@ -46,4 +46,9 @@ public class Node {
 
     @Column(name = "last_update", nullable = true)
     private Instant lastUpdate;
+
+    // Последний известный заряд; история не хранится
+    @Column(name = "battery_level", nullable = true, check = 
+    @CheckConstraint(name = "node_battery_level_check", constraint = "battery_level >= 0 AND battery_level <= 100"))
+    private Double batteryLevel;
 }

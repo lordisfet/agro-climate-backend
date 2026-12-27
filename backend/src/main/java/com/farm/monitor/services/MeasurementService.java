@@ -65,17 +65,19 @@ public class MeasurementService {
     /**
      * Измерение сохраняется в своей транзакции, правила проверяются после её завершения:
      * сбой в алертах не должен стирать показания датчика.
+     * Если пришёл только заряд батареи, обновляется датчик, а измерение не создаётся.
      */
-    public Measurement createMeasurement(MeasurementDTO measurementDTO) {
+    public void createMeasurement(MeasurementDTO measurementDTO) {
         Measurement measurement = transactionTemplate.execute(status -> saveMeasurement(measurementDTO));
+        if (measurement == null) {
+            return;
+        }
 
         try {
             controlRuleService.checkMeasurement(measurement);
         } catch (RuntimeException e) {
             logger.error("Measurement {} saved, but alert processing failed", measurement.getId(), e);
         }
-
-        return measurement;
     }
 
     private Measurement saveMeasurement(MeasurementDTO measurementDTO) {
@@ -86,6 +88,13 @@ public class MeasurementService {
         }
 
         node.setLastUpdate(measurementDTO.getGatewayTime());
+        if (measurementDTO.getBatteryLevel() != null) {
+            node.setBatteryLevel(measurementDTO.getBatteryLevel());
+        }
+        if (measurementDTO.getTemperature() == null && measurementDTO.getHumidity() == null) {
+            return null;
+        }
+
         var measurement = new Measurement(measurementDTO, node, node.getZone());
         return measurementRepository.save(measurement);
     } 

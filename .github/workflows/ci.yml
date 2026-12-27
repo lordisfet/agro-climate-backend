@@ -1,0 +1,94 @@
+# Pull Request и push в main: тесты бэкенда на PostgreSQL, проверка сборки образа и фронта.
+# Только push в main: образ публикуется, его версия = номер запуска CI (1, 2, 3...).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: monitor_test
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test -d monitor_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # Как на проде: структуру создаёт Flyway, Hibernate её проверяет
+      - run: sh mvnw -B verify
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/monitor_test
+          SPRING_DATASOURCE_USERNAME: test
+          SPRING_DATASOURCE_PASSWORD: test
+          SPRING_FLYWAY_ENABLED: "true"
+          SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      - run: cp target/monitor-*.jar ../deploy/app.jar
+      # Образ собирается из того же jar, который прошёл тесты
+      - run: docker build -t app ../deploy
+      - if: github.event_name == 'push'
+        run: docker save app | gzip > ../app-image.tar.gz
+      - if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-image
+          path: app-image.tar.gz
+          retention-days: 1
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --legacy-peer-deps
+      - run: npm run build
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: app-image
+      - name: Push image to GitHub Container Registry
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}:${{ github.run_number }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          gunzip -c app-image.tar.gz | docker load
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker tag app "$IMAGE"
+          docker push "$IMAGE"

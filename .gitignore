@@ -40,4 +40,5 @@ build/
 *.log
 backend_logs.txt
 
-src/main/resources/db/migration
+### CI build ###
+deploy/app.jar
