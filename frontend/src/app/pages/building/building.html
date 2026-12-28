@@ -1,0 +1,149 @@
+@if (view(); as view) {
+  <div class="title">
+    <a class="back" routerLink="/" [attr.aria-label]="i18n.t('building.all')"
+      ><app-icon name="back"
+    /></a>
+    <h1>{{ view.building.name }}</h1>
+    <app-status-badge
+      [status]="view.status"
+      [partly]="view.unsetZones.length < view.zones.length"
+    />
+  </div>
+
+  @if (view.zones.length) {
+    <app-house-view
+      [zones]="view.zones"
+      [selectedId]="selectedId()"
+      [area]="freeArea()"
+      (zoneSelect)="select($event)"
+    />
+
+    <div class="free" #free></div>
+
+    <app-zone-details
+      class="details float"
+      [building]="view"
+      [selected]="selected()"
+      (zoneSelect)="select($event)"
+    />
+
+    <div class="bar" [class.covered]="drawer()">
+      <button
+        type="button"
+        class="button"
+        aria-controls="drawer"
+        [attr.aria-expanded]="drawer() === 'history'"
+        (click)="openDrawer('history', $event)"
+      >
+        <app-icon name="chart" /> {{ i18n.t('history.button') }}
+      </button>
+      <button
+        type="button"
+        class="button"
+        aria-controls="drawer"
+        [attr.aria-expanded]="drawer() === 'alerts'"
+        [class.active]="activeAlerts()"
+        (click)="openDrawer('alerts', $event)"
+      >
+        <app-icon name="alert" /> {{ i18n.t('alerts.button') }}
+        @if (activeAlerts(); as count) {
+          <span class="count">{{ i18n.t('alerts.activeNow', { count }) }}</span>
+        }
+      </button>
+      <span class="tools" role="group" [attr.aria-label]="i18n.t('model.controls')">
+        <button
+          type="button"
+          class="button zoom"
+          [attr.aria-label]="i18n.t('model.zoomIn')"
+          (click)="house()?.zoom(0.8)"
+        >
+          <app-icon name="plus" />
+        </button>
+        <button
+          type="button"
+          class="button zoom"
+          [attr.aria-label]="i18n.t('model.zoomOut')"
+          (click)="house()?.zoom(1.25)"
+        >
+          <app-icon name="minus" />
+        </button>
+        <button
+          type="button"
+          class="button"
+          [attr.aria-label]="i18n.t('model.reset')"
+          (click)="house()?.resetView()"
+        >
+          <app-icon name="reset" />
+        </button>
+      </span>
+    </div>
+
+    @if (drawer(); as drawer) {
+      <section
+        id="drawer"
+        class="drawer float"
+        [class.tall]="drawer === 'history'"
+        aria-labelledby="drawer-title"
+      >
+        <div class="drawer-head">
+          <h2 id="drawer-title" #drawerTitle tabindex="-1">
+            {{ i18n.t(drawer === 'history' ? 'history.button' : 'alerts.heading') }}
+          </h2>
+          <button
+            type="button"
+            class="button"
+            (click)="openDrawer(drawer === 'history' ? 'alerts' : 'history')"
+          >
+            {{ i18n.t(drawer === 'history' ? 'alerts.button' : 'history.button') }}
+          </button>
+          <button
+            type="button"
+            class="button close"
+            [attr.aria-label]="i18n.t('common.close')"
+            (click)="closeDrawer()"
+          >
+            <app-icon name="close" />
+          </button>
+        </div>
+        <div class="drawer-body" tabindex="0" role="group" aria-labelledby="drawer-title">
+          @if (drawer === 'history') {
+            <app-history-charts
+              [buildingId]="view.building.id"
+              [zones]="view.zones"
+              [selected]="selected()"
+              [measuredAt]="view.measuredAt"
+            />
+          } @else {
+            <app-alert-feed
+              [buildingId]="view.building.id"
+              [alerts]="alerts()"
+              [failed]="alertsFailed()"
+              [selectedId]="selectedId()"
+              (zoneSelect)="select($event)"
+            />
+          }
+        </div>
+      </section>
+    }
+  } @else {
+    <p class="message pane">
+      {{ i18n.t('building.noZonesHint') }}
+    </p>
+  }
+} @else if (store.views()) {
+  <div class="message pane">
+    <h1>{{ i18n.t('building.notFound') }}</h1>
+    <p>{{ i18n.t('building.notFoundHint') }}</p>
+    <a class="button" routerLink="/">{{ i18n.t('building.all') }}</a>
+  </div>
+} @else if (store.failed()) {
+  <div class="message pane" role="alert">
+    <h1>{{ i18n.t('building.loadFailed') }}</h1>
+    <p>{{ i18n.t('common.serverRetrying') }}</p>
+    <button type="button" class="button" (click)="store.refresh()">
+      {{ i18n.t('common.retryNow') }}
+    </button>
+  </div>
+} @else {
+  <p class="message" role="status">{{ i18n.t('building.loading') }}</p>
+}

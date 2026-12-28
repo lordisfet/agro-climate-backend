@@ -1,0 +1,108 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 2240px;
+  margin: 0 auto;
+  padding: 0 clamp(14px, 2.2vw, 40px) 32px;
+}
+
+/* Шапка лежит поверх сцены, но не мешает её вращать */
+header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  pointer-events: none;
+
+  a,
+  button,
+  app-language-switcher {
+    pointer-events: auto;
+  }
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  svg {
+    width: 38px;
+    fill: #e08a24;
+  }
+
+  .glass {
+    fill: #dbeaed;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.user {
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notice {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid #dcaa4a;
+  border-radius: var(--radius-s);
+  background: #fff6e0;
+}
+
+@media (max-width: 480px) {
+  .user {
+    display: none;
+  }
+
+  .exit-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .button {
+    padding: 0 12px;
+  }
+}
+
+/* Название не помещается рядом с выбором языка; остаётся знак, а для чтения вслух aria-label */
+@media (max-width: 400px) {
+  .brand span {
+    display: none;
+  }
+}

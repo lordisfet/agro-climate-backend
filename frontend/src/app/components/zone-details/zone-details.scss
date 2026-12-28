@@ -1,0 +1,260 @@
+:host {
+  display: block;
+  padding: 18px 20px;
+}
+
+.picker {
+  /* Скрытые подписи внутри кнопок не должны растягивать панель */
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 1px solid var(--edge-strong);
+    border-radius: var(--radius-s);
+    background: transparent;
+
+    &:hover {
+      background: var(--accent-wash);
+    }
+
+    &[data-status='alert'] {
+      border-color: var(--alert);
+      background: var(--alert-wash);
+    }
+
+    &[data-status='offline'] {
+      border-style: dashed;
+    }
+
+    &[aria-pressed='true'] {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    &[data-status='alert'][aria-pressed='true'] {
+      border-color: #fff;
+      background: var(--alert);
+      color: #fff;
+    }
+  }
+}
+
+.zone-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+h2 {
+  font-size: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  margin: 22px 0 4px;
+  font-size: 1rem;
+}
+
+.caption,
+dt {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 6px 0 10px;
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  dd {
+    font-size: 2.625rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  &[data-status='offline'] dd {
+    color: var(--ink-soft);
+  }
+}
+
+.problems {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+
+  li {
+    display: flex;
+    gap: 9px;
+    padding: 10px 12px;
+    border: 1px solid var(--offline);
+    border-radius: var(--radius-s);
+
+    &[data-status='alert'] {
+      border-color: var(--alert);
+      background: var(--alert-wash);
+    }
+  }
+
+  app-icon {
+    margin-top: 0.1em;
+  }
+
+  span::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--edge);
+}
+
+small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+code {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  flex: none;
+  text-align: right;
+
+  app-icon {
+    vertical-align: -0.2em;
+  }
+
+  &.low,
+  &.low small {
+    color: var(--amber);
+  }
+
+  .broken {
+    color: var(--alert);
+  }
+}
+
+.none {
+  color: var(--ink-soft);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+tbody :is(th, td) {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--edge);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+tbody th {
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.toggle {
+  display: none;
+}
+
+/* На телефоне панель — невысокий лист снизу: главное сразу, остальное по кнопке */
+@media not ((min-width: 1000px) or ((min-aspect-ratio: 3/2) and (max-height: 560px))) {
+  :host {
+    padding: 12px 14px;
+  }
+
+  .picker {
+    flex-wrap: nowrap;
+    margin: -4px -14px 10px;
+    padding: 4px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    button {
+      flex: none;
+    }
+  }
+
+  .head {
+    margin-bottom: 6px;
+  }
+
+  h2 {
+    font-size: 1.125rem;
+  }
+
+  .caption {
+    display: none;
+  }
+
+  .values {
+    margin: 0 0 8px;
+
+    dd {
+      font-size: 1.875rem;
+    }
+  }
+
+  .toggle {
+    display: flex;
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .more:not(.open) {
+    display: none;
+  }
+}
+
+/* Телефон боком: панель сбоку, но места по высоте мало */
+@media (max-height: 560px) {
+  :host {
+    padding: 12px 14px;
+  }
+
+  .picker {
+    margin-bottom: 14px;
+  }
+
+  .values dd {
+    font-size: 2rem;
+  }
+}

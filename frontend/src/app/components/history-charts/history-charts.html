@@ -1,0 +1,65 @@
+<div class="head">
+  <p class="scope">
+    @if (selected(); as view) {
+      {{ texts.zoneName(view.zone) }}
+    } @else {
+      {{ i18n.t('building.whole') }}
+    }
+  </p>
+  <div class="periods" role="group" [attr.aria-label]="i18n.t('history.period')">
+    @for (item of periods; track item.id) {
+      <button type="button" [attr.aria-pressed]="period() === item.id" (click)="choose(item.id)">
+        {{ i18n.t(`history.period.${item.id}`) }}
+      </button>
+    }
+    <button type="button" [attr.aria-pressed]="period() === 'custom'" (click)="choose('custom')">
+      {{ i18n.t('history.period.custom') }}
+    </button>
+  </div>
+</div>
+
+@if (period() === 'custom') {
+  <div class="dates">
+    <label>
+      {{ i18n.t('history.from') }}
+      <input type="date" [value]="dates().from" [max]="today" (change)="setDate('from', $event)" />
+    </label>
+    <label>
+      {{ i18n.t('history.to') }}
+      <input type="date" [value]="dates().to" [max]="today" (change)="setDate('to', $event)" />
+    </label>
+    @if (datesWrong()) {
+      <p role="alert">{{ i18n.t('history.datesWrong') }}</p>
+    }
+  </div>
+}
+
+@if (failed()) {
+  <p class="failed" role="alert">
+    {{ i18n.t('history.loadFailed') }}
+    <button type="button" class="button" (click)="retry()">{{ i18n.t('common.retry') }}</button>
+  </p>
+}
+
+@if (history(); as history) {
+  <div class="charts" [class.loading]="loading()" [attr.aria-busy]="loading()">
+    <app-climate-chart
+      [title]="i18n.t('chart.temperature')"
+      parameter="TEMPERATURE"
+      [lines]="temperature()"
+      [rules]="rules()"
+      [range]="history.range"
+      [resolution]="resolution()"
+    />
+    <app-climate-chart
+      [title]="i18n.t('chart.humidity')"
+      parameter="HUMIDITY"
+      [lines]="humidity()"
+      [rules]="rules()"
+      [range]="history.range"
+      [resolution]="resolution()"
+    />
+  </div>
+} @else if (!failed()) {
+  <p class="placeholder" role="status">{{ i18n.t('history.loading') }}</p>
+}

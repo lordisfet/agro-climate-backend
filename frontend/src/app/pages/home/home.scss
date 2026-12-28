@@ -1,0 +1,88 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  margin: 6px 0 18px;
+
+  p {
+    color: var(--ink-soft);
+    font-size: 1.0625rem;
+  }
+}
+
+h1 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+}
+
+h2 {
+  margin: 28px 0 14px;
+  font-size: 1.25rem;
+}
+
+/* Единственная фабрика: карточки растягиваются на весь первый экран */
+.only {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+ul {
+  --columns: 1;
+  --gap: clamp(14px, 1.3vw, 24px);
+
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+}
+
+li {
+  display: grid;
+  flex: none;
+  width: calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
+  max-height: 1280px;
+}
+
+@media (min-width: 720px) {
+  ul {
+    --columns: var(--columns-m);
+  }
+}
+
+@media (min-width: 1180px) {
+  ul {
+    --columns: var(--columns-l);
+  }
+}
+
+@media (min-width: 1700px) {
+  ul {
+    --columns: var(--columns-xl);
+  }
+}
+
+.message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+  color: var(--ink-soft);
+
+  h1 {
+    color: var(--ink);
+    font-size: 1.25rem;
+  }
+
+  > app-icon {
+    font-size: 1.75rem;
+  }
+}

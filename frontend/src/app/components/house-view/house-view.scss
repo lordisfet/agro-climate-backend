@@ -1,0 +1,162 @@
+:host {
+  position: fixed;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  background: var(--page);
+}
+
+.stage,
+.overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.stage {
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.overlay {
+  pointer-events: none;
+}
+
+.message {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  padding: 24px;
+  color: var(--ink-soft);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.leader {
+  position: absolute;
+  left: -0.5px;
+  width: 1px;
+  background: #5b7078;
+
+  &[data-status='alert'] {
+    left: -1px;
+    width: 2px;
+    background: var(--alert);
+  }
+}
+
+.overlay button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 76px;
+  max-width: 160px;
+  padding: 7px 13px 8px;
+  border: 1px solid #a9b9be;
+  border-radius: var(--radius-s);
+  background: #fff;
+  box-shadow: 0 8px 18px -10px rgb(20 50 60 / 0.5);
+  line-height: 1.2;
+  pointer-events: auto;
+
+  &:hover {
+    border-color: var(--accent);
+  }
+
+  &[data-status='alert'] {
+    border-color: var(--alert);
+    background: var(--alert);
+    color: #fff;
+    animation: pulse 1.7s ease-in-out infinite;
+  }
+
+  &[data-status='offline'] {
+    border-style: dashed;
+    border-color: var(--offline);
+  }
+
+  &[data-status='offline'] .value {
+    font-size: 0.875rem;
+  }
+
+  &[aria-pressed='true'] {
+    outline: 3px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 8px rgb(227 23 10 / 0.2);
+  }
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 1.25rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.battery {
+  color: var(--amber);
+
+  [data-status='alert'] & {
+    color: #fff;
+  }
+}
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Имя остаётся для программ чтения с экрана */
+.compact {
+  button {
+    min-width: 0;
+    padding: 3px 9px;
+  }
+
+  .value {
+    font-size: 1rem;
+  }
+
+  .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 600px) {
+  .overlay button {
+    min-width: 62px;
+    max-width: 132px;
+    padding: 5px 9px 6px;
+  }
+
+  .value {
+    font-size: 1.0625rem;
+  }
+
+  .overlay button[data-status='offline'] .value {
+    font-size: 0.8125rem;
+  }
+}

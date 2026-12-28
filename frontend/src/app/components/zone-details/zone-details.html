@@ -1,0 +1,144 @@
+<div #picker class="picker" role="group" [attr.aria-label]="i18n.t('zone.picker')">
+  <button type="button" [attr.aria-pressed]="!selected()" (click)="zoneSelect.emit(null)">
+    {{ i18n.t('building.whole') }}
+  </button>
+  @for (view of building().zones; track view.zone.id) {
+    <button
+      type="button"
+      [attr.aria-pressed]="view.zone.id === selected()?.zone?.id"
+      [attr.data-status]="view.status"
+      (click)="zoneSelect.emit(view.zone.id)"
+    >
+      @if (view.status === 'alert' || view.status === 'offline') {
+        <app-icon [name]="statusIcons[view.status]" />
+        <span class="visually-hidden">{{ i18n.t(`status.${view.status}`) }}:</span>
+      }
+      <span class="zone-name">{{ texts.zoneName(view.zone) }}</span>
+    </button>
+  }
+</div>
+
+@if (summary(); as summary) {
+  <div class="head">
+    <h2>{{ summary.title }}</h2>
+    <app-status-badge
+      [status]="summary.status"
+      [partly]="!selected() && building().unsetZones.length < building().zones.length"
+    />
+  </div>
+
+  <p class="caption">{{ summary.caption }}</p>
+  <dl class="values" [attr.data-status]="summary.status">
+    <div>
+      <dt><app-icon name="temperature" /> {{ i18n.t('parameter.TEMPERATURE') }}</dt>
+      <dd>{{ summary.temperature }}</dd>
+    </div>
+    <div>
+      <dt><app-icon name="humidity" /> {{ i18n.t('parameter.HUMIDITY') }}</dt>
+      <dd>{{ summary.humidity }}</dd>
+    </div>
+  </dl>
+  <p class="caption">
+    {{ i18n.t('building.lastMeasurement', { time: summary.measured }) }}
+  </p>
+}
+
+<button
+  type="button"
+  class="button toggle"
+  aria-controls="zone-more"
+  [attr.aria-expanded]="expanded()"
+  (click)="expanded.set(!expanded())"
+>
+  <app-icon [name]="expanded() ? 'down' : 'up'" />
+  {{ i18n.t(expanded() ? 'zone.less' : 'zone.more') }}
+</button>
+
+<div id="zone-more" class="more" [class.open]="expanded()">
+  @if (problems().length) {
+    <ul class="problems">
+      @for (problem of problems(); track $index) {
+        <li [attr.data-status]="problem.status">
+          <app-icon [name]="problem.status" />
+          <span>
+            @if (!selected()) {
+              <strong>{{ texts.zoneName(problem.zone) }}:</strong>
+            }
+            {{ texts.problem(problem, now()) }}
+          </span>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (selected(); as view) {
+    <h3>{{ i18n.t('zone.thresholds') }}</h3>
+    <ul class="rows">
+      @for (rule of rules(); track $index) {
+        <li>
+          <span
+            >{{ rule.parameter }}<small>{{ rule.level }}</small></span
+          >
+          <span class="amount">
+            {{ rule.range }}
+            @if (rule.violated) {
+              <small class="broken"><app-icon name="alert" /> {{ i18n.t('zone.violated') }}</small>
+            }
+          </span>
+        </li>
+      } @empty {
+        <li class="none">{{ i18n.t('zone.noThresholds') }}</li>
+      }
+    </ul>
+
+    <h3>{{ i18n.t(sensors().length > 1 ? 'zone.sensors' : 'zone.sensor') }}</h3>
+    <ul class="rows sensors">
+      @for (sensor of sensors(); track sensor.devEUI) {
+        <li>
+          <span>
+            <code>{{ sensor.devEUI }}</code>
+            <small>{{ i18n.t('zone.lastContact', { time: sensor.contact }) }}</small>
+          </span>
+          <span
+            class="amount"
+            [class.low]="sensor.low || (view.lowBattery && sensors().length === 1)"
+          >
+            <app-icon name="battery" /><span class="visually-hidden">{{
+              i18n.t('parameter.BATTERY_LEVEL')
+            }}</span>
+            {{ sensor.battery }}
+            @if (sensor.low || (view.lowBattery && sensors().length === 1)) {
+              <small>{{ i18n.t('zone.replaceBattery') }}</small>
+            }
+          </span>
+        </li>
+      } @empty {
+        <li class="none">{{ i18n.t('zone.noSensor') }}</li>
+      }
+    </ul>
+  } @else if (building().zones.length) {
+    <h3>{{ i18n.t('zone.heading') }}</h3>
+    <table>
+      <thead class="visually-hidden">
+        <tr>
+          <th scope="col">{{ i18n.t('zone.column') }}</th>
+          <th scope="col">{{ i18n.t('parameter.TEMPERATURE') }}</th>
+          <th scope="col">{{ i18n.t('parameter.HUMIDITY') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (view of building().zones; track view.zone.id) {
+          <tr>
+            <th scope="row">{{ texts.zoneName(view.zone) }}</th>
+            @if (view.status === 'offline') {
+              <td colspan="2">{{ i18n.t('status.offline') }}</td>
+            } @else {
+              <td>{{ format.temperature(view.zone.temperature) }}</td>
+              <td>{{ format.percent(view.zone.humidity) }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

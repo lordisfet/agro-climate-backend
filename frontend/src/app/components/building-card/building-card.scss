@@ -1,0 +1,156 @@
+:host {
+  display: grid;
+  min-width: 0;
+}
+
+a {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 1.6cqi, 24px);
+  padding: clamp(18px, 1.5vw, 32px);
+  color: var(--ink);
+  text-decoration: none;
+  container-type: inline-size;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+
+  &:hover {
+    border-color: var(--accent);
+    box-shadow: 0 22px 44px -24px rgb(20 50 60 / 0.55);
+  }
+
+  &[data-status='alert'] {
+    border-color: var(--alert);
+    background: var(--alert-wash);
+    box-shadow:
+      0 0 0 2px var(--alert),
+      0 20px 44px -22px rgb(197 34 26 / 0.55);
+  }
+
+  &[data-status='offline'] {
+    border: 2px dashed var(--edge-strong);
+    background: #f7f9f9;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+h3 {
+  font-size: clamp(1.375rem, 2.7cqi, 2rem);
+  overflow-wrap: anywhere;
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+dt {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+dd {
+  font-size: clamp(1.625rem, 5.2cqi, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.temperature dd {
+  font-size: clamp(3rem, 12cqi, 8rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.measured dd {
+  font-size: clamp(1.125rem, 2.6cqi, 1.625rem);
+  line-height: 1.6;
+}
+
+/* В узкой карточке время — отдельная строка под показаниями */
+@container (max-width: 480px) {
+  .measured {
+    display: flex;
+    flex-basis: 100%;
+    gap: 6px;
+
+    dd {
+      font-size: 0.875rem;
+      letter-spacing: 0;
+      line-height: inherit;
+    }
+  }
+}
+
+/* Здание забирает всю свободную высоту карточки, поэтому пустот в ней нет */
+app-house-strip {
+  flex: 1 1 118px;
+  min-height: 118px;
+  /* Выше этого здание на узкой карточке перестаёт быть похоже на здание */
+  max-height: min(960px, 100cqi);
+  margin-block: auto;
+}
+
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+
+  li {
+    display: flex;
+    gap: 9px;
+    color: var(--ink-soft);
+  }
+
+  app-icon {
+    margin-top: 0.1em;
+  }
+
+  [data-status='alert'] {
+    color: var(--ink);
+
+    app-icon {
+      color: var(--alert);
+    }
+  }
+
+  [data-status='offline'] {
+    color: var(--ink);
+  }
+
+  [data-status='normal'] app-icon {
+    color: var(--ok);
+  }
+
+  [data-status='battery'] {
+    color: var(--amber);
+  }
+}
+
+.empty {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-height: 160px;
+  color: var(--ink-soft);
+  text-align: center;
+
+  app-icon {
+    font-size: 3rem;
+    color: var(--edge-strong);
+  }
+}

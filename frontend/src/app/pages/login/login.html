@@ -1,0 +1,55 @@
+<main>
+  <app-language-switcher />
+  <div class="house">
+    <div class="roof" aria-hidden="true"></div>
+    <form class="walls" [formRoot]="loginForm">
+      <h1>Ptah-Monitoring</h1>
+      <p class="lead">{{ i18n.t('app.tagline') }}</p>
+
+      <div class="field">
+        <label for="username">{{ i18n.t('login.username') }}</label>
+        <input
+          id="username"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          aria-describedby="username-error"
+          [attr.aria-invalid]="loginForm.username().touched() && loginForm.username().invalid()"
+          [formField]="loginForm.username"
+        />
+        <p class="error" id="username-error">
+          @if (loginForm.username().touched()) {
+            {{ loginForm.username().errors()[0]?.message }}
+          }
+        </p>
+      </div>
+
+      <div class="field">
+        <label for="password">{{ i18n.t('login.password') }}</label>
+        <input
+          id="password"
+          type="password"
+          autocomplete="current-password"
+          aria-describedby="password-error"
+          [attr.aria-invalid]="loginForm.password().touched() && loginForm.password().invalid()"
+          [formField]="loginForm.password"
+        />
+        <p class="error" id="password-error">
+          @if (loginForm.password().touched()) {
+            {{ loginForm.password().errors()[0]?.message }}
+          }
+        </p>
+      </div>
+
+      <div role="alert">
+        @if (error(); as error) {
+          <p class="failure"><app-icon name="alert" /> {{ i18n.t(error) }}</p>
+        }
+      </div>
+
+      <button type="submit" [disabled]="loginForm().submitting()">
+        {{ i18n.t(loginForm().submitting() ? 'login.submitting' : 'login.submit') }}
+      </button>
+    </form>
+  </div>
+</main>
