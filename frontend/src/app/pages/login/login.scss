@@ -1,0 +1,102 @@
+app-language-switcher {
+  position: absolute;
+  top: 12px;
+  right: clamp(14px, 2.2vw, 40px);
+}
+
+main {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+}
+
+/* Форма входа: торец птичника под настоящей крышей */
+.house {
+  width: min(100%, 440px);
+  filter: drop-shadow(0 26px 34px rgb(20 50 60 / 0.2));
+}
+
+.roof {
+  height: 104px;
+  margin: 0 -16px;
+  background: linear-gradient(100deg, #a9c8cf, #c9dee2 50%, #9fc0c8 50%, #b7d2d8);
+  clip-path: polygon(50% 0, 100% 84%, 100% 100%, 0 100%, 0 84%);
+}
+
+.walls {
+  padding: 30px clamp(20px, 7vw, 38px) 36px;
+  border-radius: 0 0 6px 6px;
+  border-bottom: 10px solid #b9c5c7;
+  background: linear-gradient(#e6eef0, #fff 34px);
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+.lead {
+  margin: 6px 0 26px;
+  color: var(--ink-soft);
+}
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-s);
+  background: #fff;
+
+  &[aria-invalid='true'] {
+    border-color: var(--alert);
+  }
+}
+
+.error {
+  min-height: 1.5rem;
+  padding: 2px 0 4px;
+  color: var(--alert);
+  font-size: 0.875rem;
+}
+
+.failure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--alert);
+  border-radius: var(--radius-s);
+  background: var(--alert-wash);
+
+  app-icon {
+    color: var(--alert);
+  }
+}
+
+button {
+  width: 100%;
+  height: 50px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 650;
+
+  &:hover {
+    background: #07566a;
+  }
+
+  &:disabled {
+    opacity: 0.75;
+    cursor: progress;
+  }
+}

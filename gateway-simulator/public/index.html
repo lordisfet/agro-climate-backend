@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор шлюзу</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink: #14252b; --soft: #4b5f66; --edge: #82959b; --line: #dde5e7; --accent: #0a6c84; --bad: #c4221a; --ok: #14703f; --temp: #c2530f; --hum: #257de0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { max-width: 1800px; margin: 0 auto; padding: 20px clamp(14px, 2.5vw, 40px) 60px; color: var(--ink); background: #f1f5f6; font: 16px/1.45 system-ui, sans-serif; }
+  h1, h2, h3, h4, p { margin: 0; }
+  h1 { font-size: 1.7rem; } h2 { font-size: 1.3rem; } h3 { font-size: 1.1rem; } h4 { font-size: 1rem; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .push { margin-left: auto; }
+  .pane { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+  .soft { color: var(--soft); } .small { font-size: .875rem; } .bad { color: var(--bad); font-weight: 600; } .ok { color: var(--ok); font-weight: 600; }
+  button, select, input { min-height: 38px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 9px; background: #fff; color: inherit; font: inherit; }
+  button { cursor: pointer; } button:hover { background: #e9f0f2; } button:disabled { opacity: .5; cursor: default; }
+  .main { border-color: var(--accent); background: var(--accent); color: #fff; } .main:hover { background: #07566a; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  #gateways { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; margin-top: 16px; }
+  #gateways .pane { display: grid; gap: 10px; }
+  .factory { margin-top: 22px; }
+  .factory > summary { padding: 6px 0; cursor: pointer; }
+  .factory > summary h2 { display: inline; }
+  .factory > .row { margin: 4px 0 12px; }
+  .buildings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 620px), 1fr)); gap: 14px; }
+  .zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 12px; }
+  .zone { display: grid; align-content: start; gap: 10px; padding: 12px; border-radius: 10px; background: #f1f5f6; }
+  .sensor { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--line); border-left: 4px solid var(--edge); border-radius: 9px; background: #fff; }
+  .sensor.running { border-left-color: var(--ok); }
+  .sensor .now { font-size: 1.25rem; font-weight: 600; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+  .actions button { min-height: 34px; padding: 0 4px; font-size: .8125rem; } .actions button:last-child { grid-column: 1 / -1; }
+  .t { color: var(--temp); } .h { color: var(--hum); }
+  code { font-size: .8125rem; overflow-wrap: anywhere; }
+  svg { display: block; width: 100%; } polyline { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { color: var(--soft); font-size: .875rem; font-weight: 500; text-align: left; }
+  th, td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+
+  dialog { width: min(680px, calc(100vw - 28px)); padding: 22px; border: 0; border-radius: 14px; box-shadow: 0 20px 60px rgb(20 40 50 / .35); color: inherit; }
+  #gateway-dialog { width: min(460px, calc(100vw - 28px)); }
+  dialog::backdrop { background: rgb(20 40 50 / .4); }
+  form { display: grid; gap: 14px; } label { display: grid; gap: 4px; }
+  .check { display: flex; align-items: center; gap: 8px; } .check input { width: 20px; min-height: 20px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  form input, form select { width: 100%; min-width: 0; }
+  fieldset { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+  figure { margin: 0; } figcaption { display: flex; justify-content: space-between; font-size: .8125rem; }
+  @media (max-width: 560px) { .two { grid-template-columns: 1fr; } fieldset { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<header class="row">
+  <h1>Симулятор шлюзу</h1>
+  <span id="backend" role="status"></span>
+  <button type="button" id="add-gateway" class="push">Додати шлюз</button>
+  <button type="button" id="add-sensors" class="main">Додати датчики</button>
+</header>
+<p id="error" class="bad" role="alert"></p>
+<div id="gateways"></div>
+<div id="places"></div>
+<details class="factory" open>
+  <summary><h2>Останні пакети</h2></summary>
+  <div class="pane scroll"><table>
+    <thead><tr><th>Час</th><th>Звідки</th><th>Шлюз</th><th>Відповідь</th><th>Пакет</th></tr></thead>
+    <tbody id="log"></tbody>
+  </table></div>
+</details>
+
+<dialog id="gateway-dialog"><form method="dialog">
+  <h2></h2>
+  <label>Назва<input name="name" required></label>
+  <label>Ключ X-API-Key<select name="key"><option value="correct">правильний (з .env)</option><option value="custom">свій</option><option value="none">без ключа</option></select></label>
+  <label id="custom-key">Свій ключ<input name="customKey" spellcheck="false" autocomplete="off"></label>
+  <label class="check"><input type="checkbox" name="online"> На зв’язку</label>
+  <p class="bad" role="alert"></p>
+  <div class="row"><button type="button" class="delete">Видалити</button><button type="button" class="cancel push">Скасувати</button><button class="main">Зберегти</button></div>
+</form></dialog>
+
+<dialog id="sensor-dialog"><form method="dialog">
+  <h2></h2>
+  <div class="two">
+    <label data-for="new">Кількість<input name="count" type="number" min="1" max="200" step="1" required></label>
+    <label data-for="one new">DevEUI<input name="devEUI" placeholder="порожньо: випадковий" pattern="[0-9A-Fa-f]{16}" title="16 символів 0–9, A–F" spellcheck="false"></label>
+    <label data-for="one new">Зона<select name="zone"></select></label>
+    <label data-for="one new">Шлюз<select name="gatewayId"></select></label>
+    <label>Батарея, %<input name="battery" type="number" step="any"></label>
+    <label>Інтервал, секунд<input name="interval" type="number" min="1" step="1" required></label>
+  </div>
+  <label>Розподіл<select name="pattern">
+    <option value="smooth">Плавний: наступне значення близьке до попереднього</option>
+    <option value="normal">Нормальний: кожне значення окреме, частіше біля середнього</option>
+    <option value="uniform">Рівномірний: будь-яке значення в межах розкиду</option>
+  </select></label>
+  <fieldset><legend class="t">Температура, °C</legend>
+    <label>Середня<input name="temperature" type="number" step="any"></label>
+    <label>Розкид, ±<input name="temperatureSpread" type="number" min="0" step="any" required></label>
+    <label>Добові, ±<input name="temperatureDaily" type="number" min="0" step="any" required></label>
+    <label data-for="new all">Між датчиками, ±<input name="temperatureDifference" type="number" min="0" step="any" required></label>
+  </fieldset>
+  <fieldset><legend class="h">Вологість, %</legend>
+    <label>Середня<input name="humidity" type="number" step="any"></label>
+    <label>Розкид, ±<input name="humiditySpread" type="number" min="0" step="any" required></label>
+    <label>Добові, ±<input name="humidityDaily" type="number" min="0" step="any" required></label>
+    <label data-for="new all">Між датчиками, ±<input name="humidityDifference" type="number" min="0" step="any" required></label>
+  </fieldset>
+  <div class="two" id="preview"></div>
+  <p class="soft small">Приклад доби для одного датчика, від 0:00 до 24:00. Добові коливання: найтепліше й найсухіше о 15:00.
+    Порожнє середнє або батарея в пакет не потрапляють.</p>
+  <label class="check" data-for="new"><input type="checkbox" name="running"> Одразу запустити</label>
+  <p class="bad" role="alert"></p>
+  <div class="row"><button type="button" class="delete">Видалити</button><button type="button" class="cancel push">Скасувати</button><button class="main">Зберегти</button></div>
+</form></dialog>
+
+<script type="module">
+import { nextValues } from './generator.mjs';
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const POSITIONS = ['START', 'MIDDLE', 'END'];
+const FIELDS = ['temperature', 'humidity'];
+const DEFAULTS = {
+  count: 6, devEUI: '', battery: 90, interval: 60, pattern: 'smooth',
+  temperature: 21, temperatureSpread: 0.5, temperatureDaily: 2, temperatureDifference: 1,
+  humidity: 60, humiditySpread: 2, humidityDaily: 5, humidityDifference: 4,
+};
+const closedPlaces = new Set();
+let state = null, shown = '';
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((child) => child !== null));
+  return node;
+}
+function button(key, text, onclick, props = {}) {
+  const node = el('button', { type: 'button', onclick, ...props }, text);
+  node.dataset.key = key;
+  return node;
+}
+async function call(method, path, body = {}) {
+  const response = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body) });
+  const json = await response.json();
+  if (!response.ok) throw new Error(json.error);
+  return json;
+}
+async function act(method, path, body) {
+  try { await call(method, path, body); $('#error').textContent = ''; }
+  catch (error) { $('#error').textContent = error.message; }
+  await refresh();
+}
+async function refresh() {
+  try { state = await call('GET', '/api/state'); }
+  catch { $('#backend').textContent = 'Симулятор не відповідає'; $('#backend').className = 'bad'; return; }
+  render();
+}
+
+const number = (value, unit = '') => (value === null ? '—' : value.toLocaleString('uk-UA') + unit);
+const by = (value) => (value ? ` ± ${number(value)}` : '');
+const placeOf = (zone) => (zone ? `${zone.factoryName} / ${zone.buildingName} / ${zone.name}` : 'без зони');
+const zoneOf = (id) => state.zones.find((zone) => zone.id === id);
+const idsOf = (sensors) => sensors.map((sensor) => sensor.devEUI);
+
+/** Группы в порядке, в котором их отдал сервер. */
+function groupBy(items, key) {
+  const groups = new Map();
+  for (const item of items) groups.set(item[key], [...(groups.get(item[key]) ?? []), item]);
+  return [...groups.values()];
+}
+
+function line(points, { min, max }, height) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `0 0 100 ${height}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('height', height);
+  svg.setAttribute('aria-hidden', 'true');
+  const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  const step = 100 / Math.max(1, points.length - 1);
+  polyline.setAttribute('points', points.map((value, index) =>
+    `${(index * step).toFixed(2)},${(height - 2 - ((value - min) / (max - min || 1)) * (height - 4)).toFixed(2)}`).join(' '));
+  svg.append(polyline);
+  return svg;
+}
+/** Шкала не уже minimum: иначе мелкий шум выглядел бы как большие скачки. */
+function scale(points, minimum) {
+  const [low, high] = [Math.min(...points), Math.max(...points)];
+  const pad = Math.max(0, minimum - (high - low)) / 2;
+  return { min: low - pad, max: high + pad, low, high };
+}
+
+// ---------- страница
+
+function render() {
+  const { online, error } = state.backend;
+  $('#backend').textContent = online ? 'Бекенд на зв’язку' : error;
+  $('#backend').className = online ? 'ok' : 'bad';
+
+  // Карточки пересобираются только при смене настроек: иначе кнопка могла бы исчезнуть во время нажатия
+  const settings = state.sensors.map(({ last, history, ...sensor }) => sensor);
+  const zones = state.zones.map(({ temperature, humidity, ...zone }) => zone);
+  const key = JSON.stringify([state.gateways, settings, zones, state.importable]);
+  if (key !== shown) {
+    shown = key;
+    const focused = document.activeElement?.dataset.key;
+    $('#gateways').replaceChildren(...state.gateways.map(renderGateway));
+    $('#places').replaceChildren(...groupBy(state.zones, 'factoryId').map(renderFactory), ...renderHomeless());
+    if (focused) $(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+  }
+  for (const sensor of state.sensors) renderLive(sensor);
+  $('#log').replaceChildren(...state.log.map((entry) => {
+    const sensor = state.sensors.find((item) => item.devEUI === entry.packet.devEUI);
+    return el('tr', {},
+      el('td', {}, new Date(entry.time).toLocaleTimeString('uk-UA')),
+      el('td', {}, sensor ? placeOf(zoneOf(sensor.zoneId)) : 'датчик видалено'),
+      el('td', {}, entry.gateway),
+      el('td', { className: entry.status === 200 ? 'ok' : 'bad' }, [entry.status, entry.note].filter(Boolean).join(' ')),
+      el('td', {}, el('code', {}, JSON.stringify(entry.packet))));
+  }));
+}
+
+function renderGateway(gateway) {
+  const sensors = state.sensors.filter((sensor) => sensor.gatewayId === gateway.id);
+  const path = `/api/gateways/${gateway.id}`;
+  const keyNote = { correct: 'ключ із .env', custom: 'свій ключ', none: 'без ключа' }[gateway.key];
+  return el('section', { className: 'pane' },
+    el('div', { className: 'row' },
+      el('h3', {}, gateway.name),
+      el('span', { className: gateway.online ? 'ok' : 'bad' }, gateway.online ? 'на зв’язку' : 'без зв’язку'),
+      el('span', { className: 'soft push' }, `${keyNote}, датчиків: ${sensors.length}`)),
+    el('div', { className: 'row' },
+      button(`${gateway.id}-link`, gateway.online ? 'Вимкнути зв’язок' : 'Увімкнути зв’язок', () => act('PUT', path, { ...gateway, online: !gateway.online })),
+      button(`${gateway.id}-edit`, 'Налаштувати', () => openGateway(gateway)),
+      state.importable ? button(`${gateway.id}-import`, `Взяти датчики із системи (${state.importable})`, () => act('POST', `${path}/import`)) : null));
+}
+
+function groupButtons(key, title, sensors, zones) {
+  const running = sensors.some((sensor) => sensor.running);
+  return [
+    button(`${key}-run`, running ? 'Зупинити' : 'Запустити', () => act('PUT', '/api/running', { devEUIs: idsOf(sensors), running: !running }), { disabled: !sensors.length }),
+    button(`${key}-edit`, 'Змінити всі', () => openSensors('all', { title, sensors }), { disabled: !sensors.length }),
+    zones ? button(`${key}-add`, 'Додати', () => openSensors('new', { zone: key })) : null,
+  ];
+}
+const inZones = (zones) => state.sensors.filter((sensor) => zones.some((zone) => zone.id === sensor.zoneId));
+const counted = (sensors) => `датчиків: ${sensors.length}, працює: ${sensors.filter((sensor) => sensor.running).length}`;
+
+function place(key, title, ...children) {
+  const details = el('details', { className: 'factory', open: !closedPlaces.has(key) }, el('summary', {}, el('h2', {}, title)), ...children);
+  details.ontoggle = () => (details.open ? closedPlaces.delete(key) : closedPlaces.add(key));
+  return details;
+}
+function renderFactory(zones) {
+  const { factoryId, factoryName } = zones[0];
+  const sensors = inZones(zones);
+  return place(`factory-${factoryId}`, factoryName,
+    el('div', { className: 'row' }, el('span', { className: 'soft' }, counted(sensors)), ...groupButtons(`factory-${factoryId}`, factoryName, sensors, zones)),
+    el('div', { className: 'buildings' }, ...groupBy(zones, 'buildingId').map(renderBuilding)));
+}
+function renderBuilding(zones) {
+  const { buildingId, buildingName, factoryName } = zones[0];
+  const sensors = inZones(zones);
+  const ordered = [...zones].sort((a, b) => POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position));
+  return el('section', { className: 'pane' },
+    el('div', { className: 'row' }, el('h3', {}, buildingName), el('span', { className: 'soft small' }, counted(sensors)),
+      el('div', { className: 'row push' }, ...groupButtons(`building-${buildingId}`, `${factoryName} / ${buildingName}`, sensors, zones))),
+    el('div', { className: 'zones' }, ...ordered.map((zone) => {
+      const own = inZones([zone]);
+      return el('div', { className: 'zone' }, el('h4', {}, zone.name), ...own.map(renderSensor),
+        own.length ? null : button(`zone-${zone.id}`, 'Додати датчик', () => openSensors('new', { zone: `zone-${zone.id}`, count: 1 })));
+    })));
+}
+function renderHomeless() {
+  const sensors = state.sensors.filter((sensor) => !zoneOf(sensor.zoneId));
+  return sensors.length
+    ? [place('homeless', 'Без зони', el('div', { className: 'row' }, el('span', { className: 'soft' }, 'Бекенд відхиляє їхні пакети.'), ...groupButtons('homeless', 'Без зони', sensors)),
+        el('div', { className: 'pane zones' }, ...sensors.map(renderSensor)))]
+    : [];
+}
+function renderSensor(sensor) {
+  const path = `/api/sensors/${sensor.devEUI}`;
+  const gateway = state.gateways.find((item) => item.id === sensor.gatewayId);
+  const live = el('div');
+  live.dataset.live = sensor.devEUI;
+  return el('article', { className: `sensor${sensor.running ? ' running' : ''}` },
+    el('code', {}, sensor.devEUI), live,
+    el('p', { className: 'soft small' }, `Задано: ${number(sensor.temperature, '°')}${by(sensor.temperatureSpread)}, ${number(sensor.humidity, ' %')}${by(sensor.humiditySpread)}`),
+    el('p', { className: 'soft small' }, `Кожні ${sensor.interval} с, батарея ${number(sensor.battery, ' %')}${state.gateways.length > 1 ? `, ${gateway.name}` : ''}`),
+    el('div', { className: 'actions' },
+      button(`${sensor.devEUI}-run`, sensor.running ? 'Зупинити' : 'Запустити', () => act('PUT', '/api/running', { devEUIs: [sensor.devEUI], running: !sensor.running })),
+      button(`${sensor.devEUI}-edit`, 'Змінити', () => openSensors('one', { sensors: [sensor] })),
+      button(`${sensor.devEUI}-send`, 'Надіслати зараз', () => act('POST', `${path}/send`))));
+}
+/** Последний пакет и линии по истории; остальная карточка не трогается. */
+function renderLive(sensor) {
+  const node = $(`[data-live="${sensor.devEUI}"]`);
+  const latest = sensor.history.at(-1);
+  if (!node || node.dataset.version === JSON.stringify([latest, sensor.history.length, sensor.last])) return;
+  node.dataset.version = JSON.stringify([latest, sensor.history.length, sensor.last]);
+  if (!latest) return node.replaceChildren(el('p', { className: 'soft' }, 'Ще не надсилав'));
+  const failed = sensor.last.status !== 200;
+  node.replaceChildren(
+    el('p', { className: 'now' }, el('span', { className: 't' }, number(latest[0], '°')), ' ', el('span', { className: 'h' }, number(latest[1], ' %'))),
+    failed ? el('p', { className: 'bad small' }, [sensor.last.status, sensor.last.note].filter(Boolean).join(' ')) : '',
+    ...FIELDS.map((_, index) => {
+      const points = sensor.history.map((item) => item[index]).filter((value) => value !== null);
+      return points.length > 1 ? el('div', { className: index ? 'h' : 't' }, line(points, scale(points, index ? 8 : 2), 26)) : '';
+    }));
+}
+
+// ---------- окна
+
+/** save и remove выполняются, пока окно открыто: ошибка показывается в нём же. */
+function open(dialog, title, save, remove) {
+  const form = $('form', dialog), problem = $('[role=alert]', form);
+  $('h2', form).textContent = title;
+  problem.textContent = '';
+  const attempt = async (action) => {
+    try { await action(); dialog.close(); await refresh(); }
+    catch (error) { problem.textContent = error.message; }
+  };
+  form.onsubmit = (event) => { event.preventDefault(); void attempt(() => save(form.elements)); };
+  $('.cancel', form).onclick = () => dialog.close();
+  $('.delete', form).hidden = !remove;
+  $('.delete', form).onclick = () => attempt(remove);
+  dialog.showModal();
+}
+function openGateway(gateway) {
+  const { name, key, customKey, online } = $('#gateway-dialog form').elements;
+  name.value = gateway?.name ?? `Шлюз ${state.gateways.length + 1}`;
+  key.value = gateway?.key ?? 'correct';
+  customKey.value = gateway?.customKey ?? '';
+  online.checked = gateway?.online ?? true;
+  key.onchange = () => { $('#custom-key').hidden = key.value !== 'custom'; customKey.required = key.value === 'custom'; };
+  key.onchange();
+  const path = gateway && `/api/gateways/${gateway.id}`;
+  open($('#gateway-dialog'), gateway ? gateway.name : 'Новий шлюз',
+    (f) => call(gateway ? 'PUT' : 'POST', path ?? '/api/gateways', { name: f.name.value, key: f.key.value, customKey: f.customKey.value, online: f.online.checked }),
+    gateway && (() => call('DELETE', path)));
+}
+
+/** Куда ставить датчики: ключ варианта -> список зон. */
+function zoneTargets() {
+  const targets = new Map([['all', { name: 'Усі зони порівну', ids: state.zones.map((zone) => zone.id) }], ['none', { name: 'Без зони', ids: [] }]]);
+  const add = (key, name, zones) => targets.set(key, { name, ids: zones.map((zone) => zone.id) });
+  for (const factory of groupBy(state.zones, 'factoryId')) {
+    add(`factory-${factory[0].factoryId}`, `${factory[0].factoryName}: усі зони`, factory);
+    for (const building of groupBy(factory, 'buildingId')) {
+      add(`building-${building[0].buildingId}`, `${factory[0].factoryName} / ${building[0].buildingName}: усі зони`, building);
+      for (const zone of building) add(`zone-${zone.id}`, placeOf(zone), [zone]);
+    }
+  }
+  return targets;
+}
+
+/** mode: 'one' — один датчик, 'new' — новые, 'all' — все датчики группы. */
+function openSensors(mode, { sensors = [], title = '', zone = 'all', count = DEFAULTS.count }) {
+  const f = $('#sensor-dialog form').elements;
+  for (const field of document.querySelectorAll('#sensor-dialog [data-for]')) {
+    field.hidden = !field.dataset.for.split(' ').includes(mode);
+    // Скрытое поле не должно мешать отправке формы своей проверкой
+    $('input, select', field).disabled = field.hidden;
+  }
+  const targets = zoneTargets();
+  f.gatewayId.replaceChildren(...state.gateways.map((item) => new Option(item.name, item.id)));
+  f.zone.replaceChildren(...[...targets].filter(([key]) => mode === 'new' || key === 'none' || key.startsWith('zone-')).map(([key, { name }]) => new Option(name, key)));
+  // «Між датчиками» при изменении группы по умолчанию 0: одинаковые средние, если не просили иного
+  const values = mode === 'new' ? { ...DEFAULTS, zone, count } : { temperatureDifference: 0, humidityDifference: 0, ...sensors[0] };
+  if (mode === 'one') values.zone = zoneOf(sensors[0].zoneId) ? `zone-${sensors[0].zoneId}` : 'none';
+  for (const [name, value] of Object.entries(values)) if (f[name] && f[name].type !== 'checkbox') f[name].value = value ?? '';
+  f.devEUI.readOnly = mode === 'one';
+  f.running.checked = true;
+
+  const read = () => {
+    const optional = (name) => (f[name].value === '' ? null : Number(f[name].value));
+    const body = { pattern: f.pattern.value, battery: optional('battery'), interval: Number(f.interval.value), temperature: optional('temperature'), humidity: optional('humidity') };
+    for (const name of FIELDS.flatMap((field) => [`${field}Spread`, `${field}Daily`, `${field}Difference`])) body[name] = Number(f[name].value);
+    return body;
+  };
+  const preview = () => $('#preview').replaceChildren(...renderPreview(read()));
+  $('#sensor-dialog form').oninput = preview;
+  preview();
+
+  const ids = idsOf(sensors);
+  const zoneIds = () => targets.get(f.zone.value).ids;
+  const save = {
+    new: () => call('POST', `/api/gateways/${f.gatewayId.value}/sensors`, { ...read(), count: Number(f.count.value), devEUI: f.devEUI.value, zoneIds: zoneIds(), running: f.running.checked }),
+    one: () => call('PUT', `/api/sensors/${ids[0]}`, { ...read(), gatewayId: f.gatewayId.value, zoneId: zoneIds()[0] ?? null }),
+    all: () => call('PUT', '/api/sensors', { ...read(), devEUIs: ids }),
+  }[mode];
+  open($('#sensor-dialog'), { new: 'Нові датчики', one: 'Датчик', all: `${title}: датчиків ${ids.length}` }[mode], save,
+    mode === 'new' ? null : () => {
+      if (ids.length === 1 || confirm(`Видалити із симулятора датчики: ${ids.length}?`)) return call('DELETE', '/api/sensors', { devEUIs: ids });
+      throw new Error('Не видалено');
+    });
+}
+/** Сутки через каждые 10 минут тем же генератором, что и на сервере. */
+function renderPreview(sensor) {
+  // Одни и те же «случайные» числа: линия меняется только от настроек, а не от каждого нажатия
+  let seed = 7;
+  const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+  const deviations = {};
+  const day = Array.from({ length: 145 }, (_, index) => nextValues(sensor, deviations, index / 6, random));
+  return FIELDS.map((field, index) => {
+    const points = day.map((values) => values[field]).filter((value) => value !== undefined);
+    const unit = index ? ' %' : '°';
+    if (!points.length) return el('figure', { className: 'soft small' }, 'Не надсилається');
+    const range = scale(points, index ? 8 : 2);
+    return el('figure', { className: index ? 'h' : 't' }, line(points, range, 70),
+      el('figcaption', { className: 'soft' }, el('span', {}, `від ${number(range.low, unit)}`), el('span', {}, `до ${number(range.high, unit)}`)));
+  });
+}
+
+$('#add-gateway').onclick = () => openGateway(null);
+$('#add-sensors').onclick = () => (state.gateways.length ? openSensors('new', {}) : openGateway(null));
+void refresh();
+setInterval(() => { if (!document.hidden) void refresh(); }, 2000);
+</script>
+</body>
+</html>

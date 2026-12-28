@@ -1,0 +1,82 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: climate-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB_NAME}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata_v2:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+
+  backend:
+    build:
+      context: ./backend
+    container_name: climate-backend
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-}
+      GATEWAY_API_KEY_REQUIRED: ${GATEWAY_API_KEY_REQUIRED:-false}
+      # По умолчанию тревоги с машины разработчика не уходят в настоящий чат
+      TELEGRAM_BOT_BASE_URL: ${TELEGRAM_BOT_BASE_URL:-http://localhost:9/bot}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_BOT_CHAT_ID: ${TELEGRAM_CHAT_ID}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      # false: без датчиков и истории, их создаёт симулятор шлюза
+      DEMO_MEASUREMENTS: ${DEMO_MEASUREMENTS:-true}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./backend:/app          # Проброс исходного кода Java
+      - maven_cache:/root/.m2   # Кэш для библиотек Maven, чтобы не качать их каждый раз
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: climate-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+  # Только для разработки: шлёт измерения вместо настоящего шлюза, страница http://localhost:4310
+  gateway-simulator:
+    build:
+      context: ./gateway-simulator
+    container_name: climate-gateway-simulator
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: http://backend:8080
+      # Для суточного хода температуры: по местному времени, а не по UTC
+      TZ: Europe/Kyiv
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-}
+      # Администратор, которого создаёт DataInitializer: от его имени датчик ставится в зону
+      ADMIN_USERNAME: ${SIMULATOR_ADMIN_USERNAME:-lordisfet}
+      ADMIN_PASSWORD: ${SIMULATOR_ADMIN_PASSWORD:-1212}
+    ports:
+      - "127.0.0.1:4310:4310"
+    volumes:
+      - simulator_data:/data
+
+volumes:
+  # Новый том: в прежнем pgdata база без истории Flyway, новая версия её не примет
+  pgdata_v2:
+  maven_cache:
+  simulator_data:

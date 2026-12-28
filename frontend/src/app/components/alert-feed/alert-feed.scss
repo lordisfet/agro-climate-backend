@@ -1,0 +1,70 @@
+:host {
+  display: block;
+}
+
+.note {
+  padding: 8px 0;
+  color: var(--ink-soft);
+}
+
+/* На широком листе эпизоды идут колонками, а не растягиваются на всю ширину */
+ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  column-gap: 28px;
+}
+
+li button {
+  display: flex;
+  gap: 11px;
+  width: 100%;
+  padding: 12px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  background: transparent;
+  text-align: left;
+
+  &:hover {
+    background: var(--accent-wash);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--accent-wash);
+  }
+
+  app-icon {
+    margin-top: 0.1em;
+    color: var(--alert);
+  }
+}
+
+.what,
+.extent {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+
+.what {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.extent {
+  flex: none;
+  text-align: right;
+}
+
+strong {
+  font-weight: 600;
+}
+
+small {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.button {
+  width: 100%;
+  margin-top: 14px;
+}

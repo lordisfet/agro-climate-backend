@@ -1,0 +1,64 @@
+<a
+  class="pane"
+  [routerLink]="['/buildings', view().building.id]"
+  [attr.data-status]="view().status"
+>
+  <span class="head">
+    <h3>{{ view().building.name }}</h3>
+    <app-status-badge [status]="view().status" [partly]="partlyUnset()" />
+  </span>
+
+  @if (view().status === 'empty') {
+    <p class="empty">
+      <app-icon name="empty" />
+      {{ i18n.t('building.noZones') }}
+    </p>
+  } @else {
+    <dl>
+      <div class="temperature">
+        <dt>{{ i18n.t('building.averageTemperature') }}</dt>
+        <dd>{{ temperature() }}</dd>
+      </div>
+      <div>
+        <dt>{{ i18n.t('parameter.HUMIDITY') }}</dt>
+        <dd>{{ humidity() }}</dd>
+      </div>
+      <div class="measured">
+        <dt>{{ i18n.t('building.measured') }}</dt>
+        <dd>{{ measured() }}</dd>
+      </div>
+    </dl>
+
+    <app-house-strip [zones]="view().zones" />
+
+    <ul class="notes">
+      @for (problem of view().problems; track $index) {
+        <li [attr.data-status]="problem.status">
+          <app-icon [name]="problem.status" />
+          <span
+            ><strong>{{ texts.zoneName(problem.zone) }}:</strong>
+            {{ texts.problem(problem, now()) }}</span
+          >
+        </li>
+      }
+      @if (view().lowBatteryZones.length) {
+        <li data-status="battery">
+          <app-icon name="battery" />
+          <span>{{ i18n.t('building.lowBattery', { zones: batteryText() }) }}</span>
+        </li>
+      }
+      @if (unsetText(); as text) {
+        <li>
+          <app-icon name="unset" />
+          <span>{{ text }}</span>
+        </li>
+      }
+      @if (view().status === 'normal') {
+        <li data-status="normal">
+          <app-icon name="check" />
+          <span>{{ i18n.t('building.normal') }}</span>
+        </li>
+      }
+    </ul>
+  }
+</a>

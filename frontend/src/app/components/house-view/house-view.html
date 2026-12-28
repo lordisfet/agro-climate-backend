@@ -1,0 +1,43 @@
+<div class="stage" #stage></div>
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="message" role="status" [style]="messagePlace()">{{ i18n.t('model.loading') }}</p>
+  }
+  @case ('unavailable') {
+    <p class="message" role="status" [style]="messagePlace()">
+      {{ i18n.t('model.unavailable') }}
+    </p>
+  }
+  @case ('ready') {
+    <div
+      class="overlay"
+      [class.compact]="compact()"
+      role="group"
+      [attr.aria-label]="i18n.t('model.zones')"
+    >
+      @for (label of labels(); track label.id) {
+        <span #leader class="leader" [attr.data-status]="label.status"></span>
+        <button
+          #label
+          type="button"
+          [attr.data-status]="label.status"
+          [attr.aria-pressed]="label.id === selectedId()"
+          (click)="zoneSelect.emit(label.id)"
+        >
+          <span class="value">
+            @if (label.icon; as icon) {
+              <app-icon [name]="icon" />
+            }
+            {{ label.temperature }}
+            @if (label.lowBattery) {
+              <app-icon name="battery" class="battery" />
+              <span class="visually-hidden">, {{ i18n.t('zone.lowBattery') }}</span>
+            }
+          </span>
+          <span class="name">{{ label.name }}</span>
+        </button>
+      }
+    </div>
+  }
+}

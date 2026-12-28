@@ -1,0 +1,120 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  container-type: size;
+}
+
+/* Вентиляционные шахты на коньке, как на 3D-модели */
+.vents {
+  flex: none;
+  height: clamp(6px, 6%, 40px);
+  margin: 0 4%;
+  background:
+    linear-gradient(#6d868f, #6d868f) 8% 0,
+    linear-gradient(#6d868f, #6d868f) 29% 0,
+    linear-gradient(#6d868f, #6d868f) 50% 0,
+    linear-gradient(#6d868f, #6d868f) 71% 0,
+    linear-gradient(#6d868f, #6d868f) 92% 0;
+  background-repeat: no-repeat;
+  background-size: 2.4% 100%;
+}
+
+.roof {
+  flex: none;
+  height: clamp(20px, 22%, 170px);
+  background: linear-gradient(#c6dade, #a4c1c8);
+  clip-path: polygon(4% 0, 96% 0, 100% 78%, 100% 100%, 0 100%, 0 78%);
+}
+
+ul {
+  position: relative;
+  flex: 1;
+  margin: 0 1.6%;
+  background: linear-gradient(#cfdee1, #f1f6f6 18px);
+}
+
+.base {
+  flex: none;
+  height: clamp(5px, 4%, 12px);
+  margin: 0 0.8%;
+  background: #b4c1c4;
+}
+
+li {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  line-height: 1.25;
+  text-align: center;
+
+  & + li {
+    border-left: 1px solid var(--edge);
+  }
+
+  &[data-status='alert'] {
+    background: var(--alert);
+    color: #fff;
+  }
+
+  &[data-status='offline'] {
+    background: repeating-linear-gradient(135deg, #d9e1e3 0 6px, #eaeff0 6px 13px);
+  }
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: clamp(1.15rem, min(7cqi, 22cqb), 7rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.name,
+.humidity {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: clamp(0.8125rem, 2.1cqi, 1.5rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  [data-status='alert'] & {
+    color: #fff;
+  }
+}
+
+/* В узкой карточке подписи под каждой зоной не поместятся, средняя влажность есть выше */
+@container (max-width: 430px) {
+  .humidity {
+    display: none;
+  }
+}
+
+/* Ряд окон под карнизом, если на него есть место */
+@container (min-height: 200px) {
+  ul::after {
+    position: absolute;
+    top: 9%;
+    width: 100%;
+    height: clamp(12px, 9%, 48px);
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0 3.255%,
+      #fff 3.255% 3.555%,
+      #8fb1bd 3.555% 7.555%,
+      #fff 7.555% 7.855%,
+      transparent 7.855% 11.111%
+    );
+    content: '';
+  }
+
+  li {
+    padding-top: 9%;
+  }
+}

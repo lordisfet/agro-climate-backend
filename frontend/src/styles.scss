@@ -1,0 +1,150 @@
+@import '@fontsource-variable/onest/index.css';
+
+/* Матовое стекло на светлом фоне. Красный, зелёный и янтарный заняты состояниями. */
+:root {
+  /* Тот же цвет у фона 3D-сцены (house-scene.ts), иначе будет виден край холста */
+  --page: #f1f5f5;
+  --pane: #fff;
+  --sunk: #e8eeee;
+  --edge: #d3dddf;
+  --edge-strong: #82959b;
+
+  --ink: #14252b;
+  --ink-soft: #4b5f66;
+
+  --accent: #0a6c84;
+  --accent-wash: #dcedf1;
+  --ok: #14703f;
+  --ok-wash: #e4f4ea;
+  --ok-edge: #a6d5b9;
+  --alert: #c5221a;
+  --alert-wash: #fdebe9;
+  --amber: #875300;
+  --offline: #53666d;
+
+  --radius: 18px;
+  --radius-s: 10px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--page);
+  color: var(--ink);
+  font-family: 'Onest Variable', system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.pane {
+  background: var(--pane);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  box-shadow: 0 14px 34px -22px rgb(20 50 60 / 0.4);
+}
+
+/* Панель поверх 3D-сцены */
+.float {
+  background: rgb(255 255 255 / 0.84);
+  border: 1px solid #fff;
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 1px rgb(20 50 60 / 0.09),
+    0 18px 40px -20px rgb(20 50 60 / 0.38);
+  backdrop-filter: blur(14px);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-s);
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.button:hover {
+  background: var(--accent-wash);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Страница корпуса занимает ровно экран: сцена во всё окно, панели поверх */
+:root app-shell:has(app-building) {
+  height: 100dvh;
+  max-width: none;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

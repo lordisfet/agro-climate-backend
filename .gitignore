@@ -32,7 +32,14 @@ build/
 ### VS Code ###
 .vscode/
 
-src/main/resources/application.properties
-src/main/resources/keystore.p12
+### Secrets ###
+.env
+*.p12
 
-src/main/resources/db/migration
+### Logs ###
+*.log
+backend_logs.txt
+
+### CI build ###
+backend/src/main/resources/static/
+deploy/app.jar

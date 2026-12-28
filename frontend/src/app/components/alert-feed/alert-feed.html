@@ -1,0 +1,39 @@
+@if (alerts() === null) {
+  <p class="note" role="status">
+    {{ i18n.t(failed() ? 'alerts.loadFailed' : 'common.loading') }}
+  </p>
+} @else {
+  @if (failed()) {
+    <p class="note" role="status">{{ i18n.t('alerts.stale') }}</p>
+  }
+  <ul>
+    @for (item of items(); track item.id) {
+      <li>
+        <button
+          type="button"
+          [attr.aria-pressed]="item.zoneId === selectedId()"
+          (click)="zoneSelect.emit(item.zoneId)"
+        >
+          <app-icon name="alert" />
+          <span class="what">
+            <strong>{{ item.parameters }}</strong>
+            <span>{{ item.zoneName }}</span>
+            <small>{{ item.period }}</small>
+          </span>
+          <span class="extent">
+            <strong>{{ item.values }}</strong>
+            <small>{{ item.level }}</small>
+            <small>{{ item.count }}</small>
+          </span>
+        </button>
+      </li>
+    } @empty {
+      <li class="note">{{ i18n.t('alerts.empty') }}</li>
+    }
+  </ul>
+  @if (hidden(); as count) {
+    <button type="button" class="button" (click)="showMore()">
+      {{ i18n.t('alerts.showMore', { count }) }}
+    </button>
+  }
+}

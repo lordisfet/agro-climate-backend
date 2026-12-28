@@ -1,0 +1,37 @@
+<header>
+  <a class="brand" routerLink="/" [attr.aria-label]="i18n.t('app.home')">
+    <svg viewBox="0 0 32 24" aria-hidden="true">
+      <path class="glass" d="M2 11 16 2l14 9v11H2Z" />
+      <circle cx="9" cy="14.5" r="2" />
+      <circle cx="16" cy="14.5" r="2" />
+      <circle cx="23" cy="14.5" r="2" />
+    </svg>
+    <span>Ptah-Monitoring</span>
+  </a>
+
+  <div class="account">
+    @if (user(); as user) {
+      <span class="user">{{ user.username }}</span>
+    }
+    <app-language-switcher />
+    <button type="button" class="button" (click)="logout()">
+      <app-icon name="exit" /> <span class="exit-text">{{ i18n.t('app.logout') }}</span>
+    </button>
+  </div>
+</header>
+
+<div aria-live="polite">
+  @if (logoutFailed()) {
+    <p class="notice"><app-icon name="offline" /> {{ i18n.t('app.logoutFailed') }}</p>
+  }
+  @if (store.failed() && store.refreshedAt(); as refreshedAt) {
+    <p class="notice">
+      <app-icon name="offline" />
+      <span>{{ i18n.t('app.staleData', { time: refreshedAgo(refreshedAt) }) }}</span>
+    </p>
+  }
+</div>
+
+<main>
+  <router-outlet />
+</main>

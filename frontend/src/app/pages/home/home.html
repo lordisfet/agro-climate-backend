@@ -1,0 +1,40 @@
+@if (store.views(); as views) {
+  <div class="title">
+    <h1>{{ i18n.t('home.heading') }}</h1>
+    @if (views.length) {
+      <p aria-live="polite">{{ summary() }}</p>
+    }
+  </div>
+
+  @for (factory of factories(); track factory.id) {
+    <section
+      [attr.aria-label]="factory.name"
+      [class.only]="factories().length === 1"
+      [style.--columns-m]="columnsFor(factory.views.length, 2)"
+      [style.--columns-l]="columnsFor(factory.views.length, 3)"
+      [style.--columns-xl]="columnsFor(factory.views.length, 4)"
+    >
+      <h2 [class.visually-hidden]="factories().length === 1">{{ factory.name }}</h2>
+      <ul>
+        @for (view of factory.views; track view.building.id) {
+          <li><app-building-card [view]="view" /></li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="message pane">{{ i18n.t('home.empty') }}</p>
+  }
+} @else if (store.failed()) {
+  <div class="message pane" role="alert">
+    <app-icon name="offline" />
+    <div>
+      <h1>{{ i18n.t('home.loadFailed') }}</h1>
+      <p>{{ i18n.t('common.serverRetrying') }}</p>
+    </div>
+    <button type="button" class="button" (click)="store.refresh()">
+      {{ i18n.t('common.retryNow') }}
+    </button>
+  </div>
+} @else {
+  <p class="message" role="status">{{ i18n.t('home.loading') }}</p>
+}

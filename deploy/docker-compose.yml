@@ -1,0 +1,45 @@
+# Рабочий сервер. Файлы лежат в папке microclimate-monitoring-backend рядом с .env.
+# Версия приложения задаётся в .env: APP_VERSION=<номер запуска CI>
+# Имя папки не менять: от него зависит имя тома с базой (microclimate-monitoring-backend_pgdata).
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: climate-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB_NAME}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  app:
+    image: ghcr.io/lordisfet/agro-climate-backend:${APP_VERSION:?set APP_VERSION in .env}
+    container_name: climate-app
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_H2_CONSOLE_ENABLED: "false"
+      # Структуру базы меняет Flyway, Hibernate только проверяет
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-}
+      GATEWAY_API_KEY_REQUIRED: ${GATEWAY_API_KEY_REQUIRED:-false}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_BOT_CHAT_ID: ${TELEGRAM_CHAT_ID}
+    ports:
+      - "8080:8080"
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: climate-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+
+volumes:
+  pgdata:

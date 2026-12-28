@@ -1,0 +1,8 @@
+🚨 ALARM! Multiple Microclimate Deviations!
+📍 Place: [(${place})]
+📡 Sensor: [(${devEUI})]
+[# th:each="detail : ${details}"]
+❌ Parameter: [(${detail.parameterName})]
+📉 Current: [(${detail.actualValue})]
+✅ Normal: [(${detail.minValue ?: '...'})] - [(${detail.maxValue ?: '...'})]
+[/]

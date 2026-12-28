@@ -1,0 +1,260 @@
+:host {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-areas: 'title' 'free' 'bar' 'details';
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  /* Между панелями видна сцена, её и вращаем */
+  pointer-events: none;
+}
+
+.title,
+.bar,
+.details,
+.drawer,
+.message {
+  position: relative;
+  z-index: 1;
+}
+
+.title > *,
+.bar button,
+.details,
+.drawer,
+.message,
+app-house-view {
+  pointer-events: auto;
+}
+
+.title {
+  display: flex;
+  grid-area: title;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+}
+
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-s);
+  background: #fff;
+  font-size: 1.125rem;
+
+  &:hover {
+    background: var(--accent-wash);
+  }
+}
+
+h1 {
+  overflow: hidden;
+  font-size: clamp(1.375rem, 2.6vw, 2.125rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.free {
+  grid-area: free;
+}
+
+.details {
+  grid-area: details;
+  min-height: 0;
+  max-height: 58dvh;
+  overflow-y: auto;
+}
+
+.bar {
+  display: flex;
+  grid-area: bar;
+  gap: 8px;
+
+  .button {
+    box-shadow: 0 8px 20px -14px rgb(20 50 60 / 0.6);
+  }
+
+  .active {
+    border-color: var(--alert);
+    color: var(--alert);
+    font-weight: 600;
+  }
+}
+
+.count {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--alert);
+  color: #fff;
+  font-size: 0.8125rem;
+}
+
+.tools {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+
+  .button {
+    width: 44px;
+    padding: 0;
+  }
+}
+
+.drawer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 10px 20px;
+  border-bottom: 1px solid var(--edge);
+
+  h2 {
+    margin-right: auto;
+    font-size: 1.25rem;
+  }
+}
+
+.close {
+  width: 44px;
+  padding: 0;
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 20px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+.message {
+  display: grid;
+  grid-area: free;
+  align-self: start;
+  justify-items: start;
+  gap: 12px;
+  padding: 24px;
+  color: var(--ink-soft);
+
+  h1 {
+    color: var(--ink);
+    font-size: 1.25rem;
+    white-space: normal;
+  }
+}
+
+/* Телефон: открытый лист закрывает всё, кроме названия корпуса */
+@media not ((min-width: 1000px) or ((min-aspect-ratio: 3/2) and (max-height: 560px))) {
+  .drawer {
+    position: absolute;
+    /* Ниже строки с названием корпуса */
+    inset: 54px 0 0;
+    z-index: 3;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: #fff;
+  }
+
+  .zoom {
+    display: none;
+  }
+
+  .drawer-body {
+    padding-inline: 14px;
+  }
+}
+
+@media (max-width: 420px) {
+  .bar .button {
+    padding-inline: 11px;
+  }
+
+  .bar .tools .button {
+    padding: 0;
+  }
+}
+
+@media (min-width: 1000px) or ((min-aspect-ratio: 3/2) and (max-height: 560px)) {
+  :host {
+    grid-template-areas: 'title details' 'free details' 'bar details';
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 364px;
+    gap: 12px 20px;
+    padding-bottom: 20px;
+  }
+
+  /* Корпус может подниматься до шапки: заголовок занимает только левый угол */
+  .free {
+    grid-row: 1 / 3;
+  }
+
+  .details {
+    align-self: start;
+    max-height: 100%;
+  }
+
+  .drawer {
+    grid-area: bar;
+    max-height: min(52dvh, 520px);
+
+    &.tall {
+      height: min(52dvh, 520px);
+    }
+  }
+
+  /* Лист встаёт на место кнопок, они доступны и в его шапке */
+  .covered {
+    display: none;
+  }
+}
+
+/* Телефон боком: узкая панель сбоку, а лист занимает весь экран */
+@media (min-aspect-ratio: 3/2) and (max-height: 560px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) min(300px, 40vw);
+    gap: 8px 12px;
+    padding-bottom: 10px;
+  }
+
+  .free {
+    grid-row: 2;
+  }
+
+  .drawer,
+  .drawer.tall {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    height: auto;
+    max-height: none;
+    background: #fff;
+  }
+
+  .zoom {
+    display: none;
+  }
+}
