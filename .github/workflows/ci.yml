@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   backend:
+    needs: frontend
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -35,6 +36,11 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+      # Сайт попадает внутрь jar: на сервере один образ и один адрес
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: backend/src/main/resources/static
       # Как на проде: структуру создаёт Flyway, Hibernate её проверяет
       - run: sh mvnw -B verify
         env:
@@ -69,7 +75,16 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --legacy-peer-deps
+      - run: npm test -- --watch=false
       - run: npm run build
+      - run: node --test
+        working-directory: gateway-simulator
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: frontend/dist/frontend-app/browser
+          if-no-files-found: error
+          retention-days: 1
 
   publish:
     if: github.event_name == 'push'

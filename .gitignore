@@ -41,4 +41,5 @@ build/
 backend_logs.txt
 
 ### CI build ###
+backend/src/main/resources/static/
 deploy/app.jar
