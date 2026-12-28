@@ -10,6 +10,7 @@ import com.farm.monitor.entities.Zone;
 import com.farm.monitor.enums.Level;
 import com.farm.monitor.enums.Parameter;
 import com.farm.monitor.enums.Role;
+import com.farm.monitor.enums.SensorPosition;
 import com.farm.monitor.enums.Status;
 import com.farm.monitor.repositories.ControlRuleRepository;
 import com.farm.monitor.repositories.MeasurementRepository;
@@ -23,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -49,6 +51,9 @@ public class DataInitializer implements CommandLineRunner {
     private final ZoneRepository zoneRepository;
 
     private final PasswordEncoder passwordEncoder;
+    /** false: только пользователи, корпуса, зоны и пороги; датчики и измерения добавит симулятор шлюза. */
+    @Value("${demo.measurements}")
+    private boolean generateMeasurements;
     private final static Logger logger = LoggerFactory.getLogger(DataInitializer.class);
 
     @Override
@@ -92,13 +97,19 @@ public class DataInitializer implements CommandLineRunner {
                 factories.add(factory);
                 for (int b = 1; b <= 2; b++) {
                     Building building = buildingRepository.save(new Building("Корпус " + b, factory));
-                    zones.add(zoneRepository.save(new Zone("Початок", building)));
-                    zones.add(zoneRepository.save(new Zone("Середина", building)));
-                    zones.add(zoneRepository.save(new Zone("Кінець", building)));
+                    zones.add(zoneRepository.save(new Zone("Початок", SensorPosition.START, building)));
+                    zones.add(zoneRepository.save(new Zone("Середина", SensorPosition.MIDDLE, building)));
+                    zones.add(zoneRepository.save(new Zone("Кінець", SensorPosition.END, building)));
                 }
             }
         } else {
             zones = zoneRepository.findAll();
+        }
+
+        createRules(zones);
+        if (!generateMeasurements) {
+            logger.info("demo.measurements=false: sensors and measurements are not generated");
+            return;
         }
 
         List<Node> nodes = nodeRepository.findAll();
@@ -123,7 +134,7 @@ public class DataInitializer implements CommandLineRunner {
         Random rand = new Random();
 
         for (Node node : nodes) {
-            boolean exists = measurementRepository.existsByNode_DevEUI(node.getDevEUI());
+            boolean exists = measurementRepository.existsByZoneId(node.getZone().getId());
             if (exists) {
                 logger.info("Node {} already has data. Skipping.", node.getDevEUI());
                 continue;
@@ -138,7 +149,7 @@ public class DataInitializer implements CommandLineRunner {
 
             for (Instant time = startTime; time.isBefore(now); time = time.plus(30, ChronoUnit.MINUTES)) {
                 Measurement m = new Measurement();
-                m.setNode(node);
+                m.setDevEUI(node.getDevEUI());
                 m.setZone(fullZone);
                 m.setBuilding(fullZone.getBuilding());
                 m.setFactory(fullZone.getBuilding().getFactory());
@@ -164,12 +175,14 @@ public class DataInitializer implements CommandLineRunner {
                 batch.clear();
             }
         }
+    }
 
-        if (controlRuleRepository.findAll().isEmpty() && !nodes.isEmpty()) {
-            Node firstNode = nodes.get(0);
+    private void createRules(List<Zone> zones) {
+        if (controlRuleRepository.findAll().isEmpty() && !zones.isEmpty()) {
+            Zone firstZone = zones.get(0);
             
             ControlRule temperatureRule = new ControlRule();
-            temperatureRule.setNode(firstNode);
+            temperatureRule.setZone(firstZone);
             temperatureRule.setParameter(Parameter.TEMPERATURE);
             temperatureRule.setLevel(Level.CRITICAL);
             temperatureRule.setMinValue(18.);
@@ -177,7 +190,7 @@ public class DataInitializer implements CommandLineRunner {
             temperatureRule.setActive(true);
 
             ControlRule humidityRule = new ControlRule();
-            humidityRule.setNode(firstNode);
+            humidityRule.setZone(firstZone);
             humidityRule.setParameter(Parameter.HUMIDITY);
             humidityRule.setLevel(Level.CRITICAL);
             humidityRule.setMinValue(50.);

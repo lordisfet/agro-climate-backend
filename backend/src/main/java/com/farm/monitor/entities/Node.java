@@ -40,6 +40,7 @@ public class Node {
     @Enumerated(EnumType.STRING)
     private Status status;
 
+    // Где датчик стоит сейчас; null, если снят. В одной зоне может быть несколько датчиков для подстраховки
     @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
     @jakarta.persistence.JoinColumn(name = "zone_id", nullable = true, foreignKey = @jakarta.persistence.ForeignKey(name = "fk_nodes_zone_id"))
     private Zone zone;

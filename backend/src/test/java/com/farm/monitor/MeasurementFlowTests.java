@@ -11,7 +11,9 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
@@ -28,6 +30,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 import com.farm.monitor.entities.Building;
 import com.farm.monitor.entities.ControlRule;
@@ -239,6 +243,125 @@ class MeasurementFlowTests {
     }
 
     @Test
+    void overviewShowsLatestValuesAndActiveViolations() throws Exception {
+        rule(Parameter.TEMPERATURE, 18., 22.);
+        send("\"temperature\":20,\"humidity\":55,\"battery\":80");
+        send("\"temperature\":30");
+
+        String zone = "$[0].zones[0]";
+        mvc.perform(get("/api/v1/buildings").with(user("analyst")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("B"))
+                .andExpect(jsonPath("$[0].zones.length()").value(2))
+                .andExpect(jsonPath("$[0].zones[1].sensors").isEmpty())
+                .andExpect(jsonPath(zone + ".temperature").value(30.0))
+                .andExpect(jsonPath(zone + ".humidity").value(55.0))
+                .andExpect(jsonPath(zone + ".sensors[0].batteryLevel").value(80.0))
+                .andExpect(jsonPath(zone + ".rules[0].violated").value(true));
+
+        send("\"temperature\":21");
+        mvc.perform(get("/api/v1/buildings").with(user("analyst")))
+                .andExpect(jsonPath(zone + ".rules[0].violated").value(false));
+    }
+
+    @Test
+    void alertsAreListedNewestFirstForTheirBuildingOnly() throws Exception {
+        rule(Parameter.TEMPERATURE, 18., 22.);
+        send("\"temperature\":30");
+        send("\"temperature\":31");
+
+        String url = "/api/v1/buildings/" + building.getId() + "/alerts";
+        mvc.perform(get(url).with(user("analyst")))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].temperature").value(31.0))
+                .andExpect(jsonPath("$[0].zoneName").value("Start"))
+                .andExpect(jsonPath("$[0].violations[0].parameter").value("TEMPERATURE"));
+        mvc.perform(get(url).param("limit", "1").with(user("analyst"))).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/v1/buildings/999999/alerts").with(user("analyst"))).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void replacedSensorContinuesHistoryAndRulesOfZone() throws Exception {
+        String newEUI = "00000000000000BB";
+        rule(Parameter.TEMPERATURE, 18., 22.);
+        send("\"temperature\":20");
+
+        // Регистр не важен, незнакомый датчик создаётся
+        assign(startZone.getId(), newEUI.toLowerCase()).andExpect(status().isOk());
+        assign(null, DEV_EUI).andExpect(status().isOk());
+
+        // Снятый датчик больше не пишет в зону
+        sendFrom(DEV_EUI, "\"temperature\":99").andExpect(status().isBadRequest());
+        // Новый продолжает ту же историю, пороги зоны действуют
+        sendFrom(newEUI, "\"temperature\":35").andExpect(status().isOk());
+
+        assertThat(alerts.count()).isEqualTo(1);
+        verify(telegram).sendAlert(contains("B, Start"));
+        mvc.perform(get("/api/v1/measurements/building/" + building.getId()).with(user("analyst")))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].devEUI").value(DEV_EUI))
+                .andExpect(jsonPath("$[1].devEUI").value(newEUI))
+                .andExpect(jsonPath("$[1].zoneId").value(startZone.getId()));
+
+        // Старый датчик можно удалить совсем, измерения остаются
+        nodes.delete(nodes.findByDevEUI(DEV_EUI).orElseThrow());
+        assertThat(measurements.count()).isEqualTo(2);
+    }
+
+    @Test
+    void sensorMovesToAnotherZone() throws Exception {
+        assign(endZone.getId(), DEV_EUI).andExpect(status().isOk());
+        send("\"temperature\":20");
+
+        assertThat(measurements.findAll().getFirst().getZone().getId()).isEqualTo(endZone.getId());
+    }
+
+    @Test
+    void zoneCanHaveBackupSensor() throws Exception {
+        String backup = "00000000000000CC";
+        assign(startZone.getId(), backup).andExpect(status().isOk());
+        send("\"temperature\":20");
+        sendFrom(backup, "\"temperature\":21").andExpect(status().isOk());
+
+        mvc.perform(get("/api/v1/buildings").with(user("analyst")))
+                .andExpect(jsonPath("$[0].zones[0].sensors.length()").value(2))
+                .andExpect(jsonPath("$[0].zones[0].temperature").value(21.0));
+    }
+
+    @Test
+    void sensorAssignmentIsValidatedAndAdminOnly() throws Exception {
+        assign(startZone.getId(), "not-an-eui").andExpect(status().isBadRequest());
+        assign(999999L, DEV_EUI).andExpect(status().isBadRequest());
+        mvc.perform(put("/api/v1/nodes/" + DEV_EUI + "/zone").with(user("a").roles("ANALIST"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"zoneId\":null}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void openSitesAreToldWhichBuildingChanged() throws Exception {
+        MvcResult site = mvc.perform(get("/api/v1/events").with(user("analyst")))
+                .andExpect(status().isOk())
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        send("\"temperature\":20");
+        waitForText(site, "event:building-updated\ndata:{\"buildingId\":" + building.getId() + "}");
+
+        send("\"battery\":50");
+        for (int i = 0; i < 50 && site.getResponse().getContentAsString().split("event:").length < 3; i++) {
+            Thread.sleep(100);
+        }
+        assertThat(site.getResponse().getContentAsString().split("event:")).hasSize(3);
+    }
+
+    private static void waitForText(MvcResult result, String text) throws Exception {
+        for (int i = 0; i < 50 && !result.getResponse().getContentAsString().contains(text); i++) {
+            Thread.sleep(100);
+        }
+        assertThat(result.getResponse().getContentAsString()).contains(text);
+    }
+
+    @Test
     void hourlyChartKeepsZonesSeparate() throws Exception {
         assertAggregatedPerZone(5, ChronoUnit.HOURS);
     }
@@ -274,16 +397,24 @@ class MeasurementFlowTests {
                 .andExpect(jsonPath("$[1].temperature").value(30.0));
     }
 
+    private ResultActions assign(Long zoneId, String devEUI) throws Exception {
+        return mvc.perform(put("/api/v1/nodes/" + devEUI + "/zone").with(user("admin").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"zoneId\":" + zoneId + "}"));
+    }
+
     private void send(String fields) throws Exception {
-        mvc.perform(post("/api/v1/measurements")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"devEUI\":\"" + DEV_EUI + "\"," + fields + ",\"gatewayTime\":\"" + Instant.now() + "\"}"))
-                .andExpect(status().isOk());
+        sendFrom(DEV_EUI, fields).andExpect(status().isOk());
+    }
+
+    private ResultActions sendFrom(String devEUI, String fields) throws Exception {
+        return mvc.perform(post("/api/v1/measurements")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"devEUI\":\"" + devEUI + "\"," + fields + ",\"gatewayTime\":\"" + Instant.now() + "\"}"));
     }
 
     private void rule(Parameter parameter, Double min, Double max) {
         ControlRule rule = new ControlRule();
-        rule.setNode(node);
+        rule.setZone(startZone);
         rule.setParameter(parameter);
         rule.setLevel(Level.CRITICAL);
         rule.setMinValue(min);
@@ -299,7 +430,7 @@ class MeasurementFlowTests {
 
     private void measurement(Zone zone, Instant time, double temperature) {
         Measurement m = new Measurement();
-        m.setNode(node);
+        m.setDevEUI(DEV_EUI);
         m.setZone(zone);
         m.setBuilding(building);
         m.setFactory(building.getFactory());

@@ -17,6 +17,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -26,8 +27,7 @@ import lombok.Setter;
     indexes = {
         @Index(name = "idx_measurements_factory_id", columnList = "factory_id, timestamp DESC"),
         @Index(name = "idx_measurements_building_id", columnList = "building_id, timestamp DESC"),
-        @Index(name = "idx_measurements_zone_id", columnList = "zone_id, timestamp DESC"),
-        @Index(name = "idx_measurements_node_id", columnList = "node_id, timestamp DESC")
+        @Index(name = "idx_measurements_zone_id", columnList = "zone_id, timestamp DESC")
     }, 
     check = @CheckConstraint(name = "valid_measurement", constraint = 
         "temperature IS NOT NULL OR humidity IS NOT NULL"))
@@ -52,9 +52,13 @@ public class Measurement {
     @JoinColumn(name = "factory_id", nullable = false, foreignKey = @ForeignKey(name = "fk_measurements_factory_id"))
     private Factory factory;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "node_id", nullable = true, foreignKey = @ForeignKey(name = "fk_measurements_node_id"))
-    private Node node;
+    // Кто измерил: только запись для справки, без связи с датчиком. Измерение принадлежит зоне
+    @Column(name = "dev_eui", nullable = true)
+    private String devEUI;
+
+    // Заряд датчика на момент проверки порогов; в измерениях не хранится
+    @Transient
+    private Double batteryLevel;
 
     @Column(name = "temperature", nullable = true, check = 
     @CheckConstraint(name = "temperature_check", constraint = "temperature >= -273.15"))
@@ -68,7 +72,8 @@ public class Measurement {
     private Instant timestamp;
 
     public Measurement(MeasurementDTO dto, Node node, Zone zone) {
-        this.node = node;
+        this.devEUI = node.getDevEUI();
+        this.batteryLevel = node.getBatteryLevel();
         this.zone = zone;
         this.building = zone != null ? zone.getBuilding() : null;
         this.factory = this.building != null ? this.building.getFactory() : null;
@@ -79,7 +84,7 @@ public class Measurement {
 
     public Measurement(Measurement other) {
         this.id = null;
-        this.node = other.node;
+        this.devEUI = other.devEUI;
         this.zone = other.zone;
         this.building = other.building;
         this.factory = other.factory;
@@ -91,7 +96,7 @@ public class Measurement {
     public Double getValueForParameter(Parameter parameter) {
         switch (parameter) {
             case BATTERY_LEVEL:
-                return node.getBatteryLevel();
+                return batteryLevel;
             case TEMPERATURE:
                 return temperature;
             case HUMIDITY:

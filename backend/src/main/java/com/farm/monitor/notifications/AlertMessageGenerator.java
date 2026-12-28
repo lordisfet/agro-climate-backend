@@ -34,7 +34,8 @@ public class AlertMessageGenerator {
         }
 
         Context context = new Context();
-        context.setVariable("devEUI", measurement.getNode().getDevEUI());
+        context.setVariable("place", measurement.getBuilding().getName() + ", " + measurement.getZone().getName());
+        context.setVariable("devEUI", measurement.getDevEUI());
         context.setVariable("details", details);
 
         return templateEngine.process(templatePath, context);

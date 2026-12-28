@@ -22,22 +22,22 @@ public class ControlRuleService {
 
     public void checkMeasurement(Measurement measurement) {
         List<ControlRule> violatedControlRules = new ArrayList<>();
-        String devEUI = measurement.getNode().getDevEUI();
+        Long zoneId = measurement.getZone().getId();
 
-        violatedControlRules.addAll(isViolatedRule(Parameter.BATTERY_LEVEL, measurement.getNode().getBatteryLevel(), devEUI));
-        violatedControlRules.addAll(isViolatedRule(Parameter.TEMPERATURE, measurement.getTemperature(), devEUI));
-        violatedControlRules.addAll(isViolatedRule(Parameter.HUMIDITY, measurement.getHumidity(), devEUI));
+        violatedControlRules.addAll(isViolatedRule(Parameter.BATTERY_LEVEL, measurement.getBatteryLevel(), zoneId));
+        violatedControlRules.addAll(isViolatedRule(Parameter.TEMPERATURE, measurement.getTemperature(), zoneId));
+        violatedControlRules.addAll(isViolatedRule(Parameter.HUMIDITY, measurement.getHumidity(), zoneId));
 
         alertService.createAlert(measurement, violatedControlRules);
     }
 
-    private List<ControlRule> isViolatedRule(Parameter parameter, Double value ,String devEUI) {
+    private List<ControlRule> isViolatedRule(Parameter parameter, Double value, Long zoneId) {
         // Датчик не прислал этот параметр: проверять нечего
         if (value == null) {
             return List.of();
         }
 
-        List<ControlRule> controlRules = controlRuleRepository.findByParameterAndNode_DevEUIAndIsActive(parameter, devEUI, true); 
+        List<ControlRule> controlRules = controlRuleRepository.findByParameterAndZoneIdAndIsActive(parameter, zoneId, true); 
         List<ControlRule> violatedRules = new ArrayList<>();
 
         for (ControlRule controlRule : controlRules) {

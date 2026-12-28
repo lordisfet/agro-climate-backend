@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 // Removed RequiredArgsConstructor to avoid generating a duplicate no-args constructor
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
@@ -31,6 +32,7 @@ public class Alert {
             joinColumns = @JoinColumn(name = "alert_id"),
             inverseJoinColumns = @JoinColumn(name = "control_rule_id")
     )
+    @BatchSize(size = 50)
     private List<ControlRule> violatedRules;
 
     @Column(name = "message", nullable = false, columnDefinition = "TEXT")

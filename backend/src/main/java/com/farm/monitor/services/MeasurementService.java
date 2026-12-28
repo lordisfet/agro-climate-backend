@@ -26,6 +26,10 @@ public class MeasurementService {
     private final NodeRepository nodeRepository;
     private final ControlRuleService controlRuleService;
     private final TransactionTemplate transactionTemplate;
+    private final LiveUpdateService liveUpdateService;
+
+    /** measurement = null, если пришёл только заряд батареи. */
+    private record Received(Measurement measurement, Long buildingId) {}
 
     public List<MeasurementDTO> getAllMeasurements() {
         List<Measurement> measurements = measurementRepository.findAll();
@@ -33,7 +37,7 @@ public class MeasurementService {
     }
 
     public List<MeasurementDTO> getMeasurementsByBuildingId(Long buildingId) {
-        List<Measurement> measurements = measurementRepository.findByBuildingId(buildingId);
+        List<Measurement> measurements = measurementRepository.findByBuildingIdOrderByTimestampAsc(buildingId);
         return measurements.stream().map(MeasurementDTO::new).toList();
     }
 
@@ -68,11 +72,15 @@ public class MeasurementService {
      * Если пришёл только заряд батареи, обновляется датчик, а измерение не создаётся.
      */
     public void createMeasurement(MeasurementDTO measurementDTO) {
-        Measurement measurement = transactionTemplate.execute(status -> saveMeasurement(measurementDTO));
-        if (measurement == null) {
-            return;
+        Received received = transactionTemplate.execute(status -> saveMeasurement(measurementDTO));
+        if (received.measurement() != null) {
+            checkRules(received.measurement());
         }
+        // После проверки порогов: сайт сразу увидит и новую тревогу
+        liveUpdateService.buildingUpdated(received.buildingId());
+    }
 
+    private void checkRules(Measurement measurement) {
         try {
             controlRuleService.checkMeasurement(measurement);
         } catch (RuntimeException e) {
@@ -80,22 +88,23 @@ public class MeasurementService {
         }
     }
 
-    private Measurement saveMeasurement(MeasurementDTO measurementDTO) {
+    private Received saveMeasurement(MeasurementDTO measurementDTO) {
         var node = nodeRepository.findByDevEUI(measurementDTO.getDevEUI().toUpperCase()).orElseThrow(() -> new IllegalArgumentException("Node not found for DevEUI: " + measurementDTO.getDevEUI()));
 
         if (node.getZone() == null) {
-            throw new IllegalStateException("Node " + node.getDevEUI() + " has no assigned zone. Cannot save measurement.");
+            throw new IllegalArgumentException("Node " + node.getDevEUI() + " is not assigned to any zone");
         }
 
+        Long buildingId = node.getZone().getBuilding().getId();
         node.setLastUpdate(measurementDTO.getGatewayTime());
         if (measurementDTO.getBatteryLevel() != null) {
             node.setBatteryLevel(measurementDTO.getBatteryLevel());
         }
         if (measurementDTO.getTemperature() == null && measurementDTO.getHumidity() == null) {
-            return null;
+            return new Received(null, buildingId);
         }
 
         var measurement = new Measurement(measurementDTO, node, node.getZone());
-        return measurementRepository.save(measurement);
+        return new Received(measurementRepository.save(measurement), buildingId);
     } 
 }

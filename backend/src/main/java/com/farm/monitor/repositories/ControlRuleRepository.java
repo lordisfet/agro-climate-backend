@@ -10,5 +10,7 @@ import java.util.List;
 
 @Repository
 public interface ControlRuleRepository extends JpaRepository<ControlRule, Long> {
-    List<ControlRule> findByParameterAndNode_DevEUIAndIsActive(Parameter parameter, String devEUI, boolean isActive);
+    List<ControlRule> findByParameterAndZoneIdAndIsActive(Parameter parameter, Long zoneId, boolean isActive);
+
+    List<ControlRule> findByIsActiveTrue();
 }

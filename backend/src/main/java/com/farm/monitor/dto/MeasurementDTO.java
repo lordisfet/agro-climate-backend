@@ -57,7 +57,7 @@ public class MeasurementDTO {
     }   
     
     public MeasurementDTO(Measurement measurement) {
-        this.devEUI = measurement.getNode() != null ? measurement.getNode().getDevEUI() : null;
+        this.devEUI = measurement.getDevEUI();
         this.zoneId = measurement.getZone() != null ? measurement.getZone().getId() : null;
         this.temperature = measurement.getTemperature();
         this.humidity = measurement.getHumidity();

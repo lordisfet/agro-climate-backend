@@ -41,8 +41,8 @@ public class ControlRule {
     private Parameter parameter;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "node_id", nullable = false, foreignKey = @ForeignKey(name = "fk_control_rules_node_id"))
-    private Node node;
+    @JoinColumn(name = "zone_id", nullable = false, foreignKey = @ForeignKey(name = "fk_control_rules_zone_id"))
+    private Zone zone;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "level", nullable = false)

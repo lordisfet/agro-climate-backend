@@ -1,6 +1,7 @@
 package com.farm.monitor.repositories;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -13,9 +14,13 @@ import java.time.Instant;
 
 @Repository
 public interface MeasurementRepository extends JpaRepository<Measurement, Long> {
-    boolean existsByNode_DevEUI(String devEUI);
+    boolean existsByZoneId(Long zoneId);
 
-    List<Measurement> findByBuildingId(Long buildingId);
+    Optional<Measurement> findFirstByZoneIdAndTemperatureNotNullOrderByTimestampDesc(Long zoneId);
+
+    Optional<Measurement> findFirstByZoneIdAndHumidityNotNullOrderByTimestampDesc(Long zoneId);
+
+    List<Measurement> findByBuildingIdOrderByTimestampAsc(Long buildingId);
     
     List<Measurement> findByBuildingIdAndTimestampBetweenOrderByTimestampAsc(Long buildingId, Instant startDate, Instant endDate);
 
